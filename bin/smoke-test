@@ -2,8 +2,8 @@
 #
 # smoke-test — assert that every site component still renders.
 #
-# The components page (_posts/2026-05-23-interactive-demo.md) is deployed but
-# unlisted, at a permalink that is identical locally and in production. This
+# The components page (smoke-test.md) is deployed but unlisted, at a permalink
+# that is identical locally and in production. This
 # script fetches it and greps for a marker proving each feature survived the
 # build. A local build passing is NOT proof the deployed site is fine, so the
 # same command works against either:
@@ -91,6 +91,11 @@ check "toc.js loaded"                    'assets/js/toc\.js'
 check "notes.js loaded"                  'assets/js/notes\.js'
 check "figures.js loaded"                'assets/js/figures\.js'
 
+check "theme.js loaded"                  'assets/js/theme\.js'
+check "search.js loaded"                 'assets/js/search\.js'
+check "email.js loaded"                  'assets/js/email\.js'
+check "email assembled at runtime"       'data-email-user'
+
 # Widgets: interactive code lives in assets/js/widgets/ (and is therefore linted)
 # rather than inline <script> in Markdown.
 check "widget mount point"               'data-widget="damped-sinusoid"'
@@ -103,6 +108,14 @@ if grep -q 'highlight\.min\.js' <<<"$BODY"; then
     fail=$((fail + 1))
 else
     printf '  \033[32mok\033[0m    no Highlight.js (Rouge only)\n'
+    pass=$((pass + 1))
+fi
+
+if grep -qE '[a-z]+@(berkeley\.edu|gmail\.com)' <<<"$BODY"; then
+    printf '  \033[31mFAIL\033[0m  a raw email address is in the served HTML\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    no raw email address in served HTML\n'
     pass=$((pass + 1))
 fi
 

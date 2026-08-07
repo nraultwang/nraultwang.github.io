@@ -54,7 +54,7 @@
     <script defer src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
     {% endif %}
 </head>
-<body>
+<body data-baseurl="{{ site.baseurl }}">
 {%- comment -%}
   Build the page's table of contents once, here, so the sidebar can render it
   before {{ content }} is emitted further down (Liquid's `content` is just a
@@ -111,17 +111,7 @@
             <footer class="site-footer">
                 <p>&copy; {{ 'now' | date: '%Y' }} Nicolas Rault-Wang &mdash;
                    <a href="{{ '/license.html' | relative_url }}">MIT License</a></p>
-                <p id="contact-footer"></p>
-                <script>
-                    (function () {
-                        var u = 'nraultwang', d = 'berkeley.edu';
-                        var p = document.getElementById('contact-footer');
-                        var a = document.createElement('a');
-                        a.href = 'mailto:' + u + '@' + d;
-                        a.textContent = u + ' [at] ' + d;
-                        p.appendChild(a);
-                    })();
-                </script>
+                <p data-email-user="nraultwang" data-email-domain="berkeley.edu"></p>
             </footer>
         </main>
 
@@ -154,168 +144,23 @@
      assets/js/toc.js only handles scroll-spy. -->
 <script defer src="{{ '/assets/js/toc.js' | relative_url }}"></script>
 
-<!-- Dark mode toggle -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.getElementById('theme-toggle').addEventListener('click', function () {
-        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
-    });
-});
-</script>
+<!-- Dark mode toggle (pre-paint init stays inline in <head>) -->
+<script defer src="{{ '/assets/js/theme.js' | relative_url }}"></script>
 
 <!-- Search. Fuse.js is deferred rather than blocking in <head>: deferred scripts
      run before DOMContentLoaded, so `Fuse` is defined by the time the handler below
      fires, but it no longer delays first paint on every page. -->
 <script defer src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var modal   = document.getElementById('search-modal');
-    var input   = document.getElementById('search-input');
-    var trigger = document.getElementById('search-trigger');
-    var results = document.getElementById('results-container');
-    var isOpen  = false;
-
-    /* Keyboard hint: Cmd on Mac, Ctrl elsewhere */
-    if (navigator.platform.indexOf('Mac') === -1) {
-        var kbd = trigger.querySelector('.search-kbd');
-        if (kbd) kbd.textContent = 'Ctrl K';
-    }
-
-    function openModal() {
-        modal.classList.add('active');
-        input.focus();
-        isOpen = true;
-        document.body.style.overflow = 'hidden';
-    }
-    function closeModal() {
-        modal.classList.remove('active');
-        input.value = '';
-        results.innerHTML = '';
-        isOpen = false;
-        document.body.style.overflow = '';
-    }
-
-    trigger.addEventListener('click', openModal);
-    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-    document.addEventListener('keydown', function (e) {
-        if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); isOpen ? closeModal() : openModal(); }
-        if (e.key === 'Escape' && isOpen) closeModal();
-    });
-
-    fetch('{{ site.baseurl }}/search.json')
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            var fuse = new Fuse(data, {
-                keys: [
-                    { name: 'title',   weight: 2 },
-                    { name: 'content', weight: 1 }
-                ],
-                threshold: 0.35,
-                ignoreLocation: true,
-                minMatchCharLength: 3,
-                includeScore: true,
-                includeMatches: true,
-                findAllMatches: true
-            });
-
-            input.addEventListener('input', function () {
-                var q = this.value.trim();
-                results.innerHTML = '';
-                if (q.length < 2) return;
-
-                var hits = fuse.search(q).slice(0, 8);
-                if (hits.length === 0) {
-                    var li = document.createElement('li');
-                    li.style.padding = '14px 20px';
-                    li.innerHTML = '<span class="no-results">No results for "' + q + '"</span>';
-                    results.appendChild(li);
-                    return;
-                }
-
-                hits.forEach(function (r) {
-                    var item = r.item;
-                    var li   = document.createElement('li');
-                    var a    = document.createElement('a');
-                    a.href   = item.url;
-
-                    var titleEl = document.createElement('div');
-                    titleEl.className = 'search-result-title';
-                    titleEl.textContent = item.title;
-                    a.appendChild(titleEl);
-
-                    /* Snippet: find the content match, extract context around it */
-                    var snippet = '';
-                    if (r.matches && r.matches.length) {
-                        var cm = r.matches.find(function (x) { return x.key === 'content'; });
-                        if (cm && cm.indices && cm.indices.length && cm.value) {
-                            var txt = cm.value;
-                            
-                            /* Find the longest contiguous match to ensure the snippet is centered around the most relevant word */
-                            var bestPair = cm.indices[0];
-                            var maxLen = 0;
-                            for (var i = 0; i < cm.indices.length; i++) {
-                                var len = cm.indices[i][1] - cm.indices[i][0];
-                                if (len > maxLen) {
-                                    maxLen = len;
-                                    bestPair = cm.indices[i];
-                                }
-                            }
-                            
-                            var first = bestPair[0];
-                            var last  = bestPair[1];
-                            var start = Math.max(0, first - 50);
-                            var end   = Math.min(txt.length, last + 70);
-                            
-                            snippet = txt.substring(start, end).replace(/\s+/g, ' ').trim();
-                            if (start > 0)        snippet = '…' + snippet;
-                            if (end < txt.length) snippet += '…';
-                        }
-                    }
-                    /* Fallback: first 140 chars of content */
-                    if (!snippet && item.content) {
-                        snippet = item.content.substring(0, 140).replace(/\s+/g, ' ').trim() + '…';
-                    }
-
-                    if (snippet) {
-                        /* Decode HTML entities (e.g. &lt;) then strip the resulting tags 
-                           to avoid showing raw HTML code blocks in the search previews */
-                        var tmp = document.createElement('div');
-                        tmp.innerHTML = snippet;
-                        var decoded = tmp.textContent || tmp.innerText || "";
-                        
-                        var tmp2 = document.createElement('div');
-                        tmp2.innerHTML = decoded;
-                        var stripped = tmp2.textContent || tmp2.innerText || "";
-
-                        var finalSnippet = stripped.trim() ? stripped : decoded;
-
-                        /* Add Scroll-to-Text Fragment so clicking jumps to the match */
-                        var fragmentTarget = finalSnippet.replace(/[…]/g, '').trim().substring(0, 50);
-                        if (fragmentTarget.length > 5) {
-                            a.href = item.url + "#:~:text=" + encodeURIComponent(fragmentTarget);
-                        }
-
-                        var snipEl = document.createElement('div');
-                        snipEl.className = 'search-result-snippet';
-                        snipEl.textContent = finalSnippet;
-                        a.appendChild(snipEl);
-                    }
-
-                    li.appendChild(a);
-                    results.appendChild(li);
-                });
-            });
-        });
-});
-</script>
+<script defer src="{{ '/assets/js/search.js' | relative_url }}"></script>
 
 <!-- Code copy buttons + figure utilities -->
 <script src="{{ '/assets/js/figures.js' | relative_url }}"></script>
 
 <!-- Sidenote / margin-note display toggle (margin | end | off) -->
 <script defer src="{{ '/assets/js/notes.js' | relative_url }}"></script>
+
+<!-- mailto links assembled at runtime -->
+<script defer src="{{ '/assets/js/email.js' | relative_url }}"></script>
 
 </body>
 </html>

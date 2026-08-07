@@ -1,0 +1,158 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# import-notion — turn a Notion "Export → Markdown & CSV" zip into a post.
+#
+#   bin/import-notion ~/Downloads/Export-abc123.zip
+#   bin/import-notion export.zip --date 2026-08-01 --force
+#
+# Notion exports look like:
+#   Page Title <32-hex-hash>.md
+#   Page Title <32-hex-hash>/            <- assets, sometimes UUID-named
+#
+# This script strips the hashes, copies the assets into the post's own folder,
+# rewrites image links as figure includes, and writes front matter. It is a
+# convenience, not a pipeline: expect to tidy the result by hand.
+#
+# Ruby stdlib only — no new dependency.
+
+require 'fileutils'
+require 'tmpdir'
+require 'cgi'
+require 'json'
+require 'optparse'
+
+HASH_SUFFIX = / ?[0-9a-f]{32}\z/.freeze
+UUID_NAME   = /\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i.freeze
+IMAGE_EXT   = %w[.png .jpg .jpeg .gif .webp .svg].freeze
+VIDEO_EXT   = %w[.mp4 .webm .mov].freeze
+
+options = { date: Time.now.strftime('%F'), force: false }
+OptionParser.new do |o|
+  o.banner = 'usage: bin/import-notion <export.zip> [--date YYYY-MM-DD] [--force]'
+  o.on('--date DATE', 'post date (default: today)') { |v| options[:date] = v }
+  o.on('--force', 'overwrite an existing post') { options[:force] = true }
+end.parse!
+
+zip = ARGV.shift
+abort 'usage: bin/import-notion <export.zip> [--date YYYY-MM-DD] [--force]' unless zip
+abort "not found: #{zip}" unless File.file?(zip)
+
+repo = File.expand_path('..', __dir__)
+
+def slugify(str)
+  str.downcase.gsub(/[^a-z0-9]+/, '-').gsub(/\A-+|-+\z/, '')
+end
+
+Dir.mktmpdir('notion-import') do |tmp|
+  unless system('unzip', '-q', zip, '-d', tmp)
+    abort 'unzip failed'
+  end
+
+  md = Dir.glob(File.join(tmp, '**', '*.md')).min_by { |p| p.count(File::SEPARATOR) }
+  abort 'no .md file found in the export' unless md
+
+  raw_name = File.basename(md, '.md')
+  title    = raw_name.sub(HASH_SUFFIX, '').strip
+  slug     = slugify(title)
+  abort "could not derive a slug from #{title.inspect}" if slug.empty?
+
+  name       = "#{options[:date]}-#{slug}"
+  post_path  = File.join(repo, '_posts', "#{name}.md")
+  asset_dir  = File.join(repo, 'assets', 'posts', name)
+
+  if File.exist?(post_path) && !options[:force]
+    abort "refusing to overwrite #{post_path} (use --force)"
+  end
+
+  # ── Assets ────────────────────────────────────────────────────────────────
+  # Notion puts them in a folder named exactly like the .md file.
+  src_dir = File.join(File.dirname(md), raw_name)
+  renames = {}   # original basename (decoded) => new basename
+
+  if Dir.exist?(src_dir)
+    FileUtils.mkdir_p(asset_dir)
+    fig = 0
+    Dir.children(src_dir).sort.each do |entry|
+      src = File.join(src_dir, entry)
+      next unless File.file?(src)
+
+      ext  = File.extname(entry).downcase
+      stem = File.basename(entry, ext)
+
+      # UUID filenames carry no meaning — renumber them. Everything else keeps
+      # its name, minus any hash suffix, slugified so URLs need no escaping.
+      dest_name =
+        if UUID_NAME.match?(stem) && (IMAGE_EXT + VIDEO_EXT).include?(ext)
+          fig += 1
+          format('fig-%02d%s', fig, ext)
+        else
+          "#{slugify(stem.sub(HASH_SUFFIX, ''))}#{ext}"
+        end
+
+      FileUtils.cp(src, File.join(asset_dir, dest_name))
+      renames[entry] = dest_name
+    end
+  end
+
+  body = File.read(md)
+
+  # ── 1. Escape Liquid FIRST ────────────────────────────────────────────────
+  # Any literal {{ or {% from Notion breaks the Jekyll build. This repo has hit
+  # exactly that: final_proj_web/index.html carries `\hat{{C}}` in MathML, which
+  # Liquid silently ate on every build until it was excluded. Escaping has to
+  # happen before we insert Liquid of our own, below.
+  body = body.gsub('{{', '{% raw %}{{{% endraw %}')
+             .gsub(/\{%(?!\s*(raw|endraw)\s*%\})/, '{% raw %}{%{% endraw %}')
+
+  # ── 2. Drop Notion's leading H1 (front matter owns the title) ──────────────
+  body = body.sub(/\A\s*\#\s+.*?\n/, '')
+
+  # ── 3. Images and videos → includes, referenced by bare filename ──────────
+  # asset_path.html resolves a bare filename against the post's own folder.
+  body = body.gsub(/!\[(.*?)\]\(([^)]+)\)/) do
+    alt  = Regexp.last_match(1).to_s.strip
+    href = CGI.unescape(Regexp.last_match(2).to_s)
+    file = renames[File.basename(href)] || slugify(File.basename(href, '.*')) + File.extname(href)
+    cap  = alt.empty? ? '' : %( caption="#{alt.gsub('"', "'")}")
+    tag  = VIDEO_EXT.include?(File.extname(file).downcase) ? 'video' : 'figure'
+    %({% include #{tag}.html src="#{file}"#{cap} %})
+  end
+
+  # ── 4. Notion callouts (<aside>) → callout include ────────────────────────
+  callouts = 0
+  body = body.gsub(%r{<aside>(.*?)</aside>}m) do
+    callouts += 1
+    inner = Regexp.last_match(1).to_s.strip.gsub(/^\s*[^\w\s]\s*/, '')
+    <<~LIQUID
+      {% capture _callout#{callouts} %}
+      #{inner}
+      {% endcapture %}
+      {% include callout.html body=_callout#{callouts} %}
+    LIQUID
+  end
+
+  # ── 5. Front matter ───────────────────────────────────────────────────────
+  math   = body.match?(/\$\$|\\\(|\\\[/)
+  fm = +"---\ntitle: #{title.to_json}\ndate: #{options[:date]}\n"
+  fm << "math: true\n" if math
+  fm << "---\n\n"
+
+  FileUtils.mkdir_p(File.dirname(post_path))
+  File.write(post_path, fm + body.strip + "\n")
+
+  rel_post  = post_path.sub("#{repo}/", '')
+  rel_asset = asset_dir.sub("#{repo}/", '')
+
+  puts "created #{rel_post}"
+  puts "        #{rel_asset}/ (#{renames.size} asset#{'s' unless renames.size == 1})" unless renames.empty?
+  puts
+  puts 'Review before publishing:'
+  puts '  - front matter title and date'
+  puts '  - math: true was set automatically' if math
+  puts "  - #{callouts} <aside> block(s) became callouts" if callouts.positive?
+  puts '  - any {% raw %} blocks: they are literal braces from Notion, kept verbatim'
+  puts '  - Notion-internal links (notion.so / *.notion.site) are NOT rewritten'
+  puts
+  puts "Then: npm run check"
+end

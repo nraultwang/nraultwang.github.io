@@ -840,6 +840,14 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   box-shadow: 0 1px 1px rgba(0,0,0,0.1);
 }
 
+/* Keyboard-selected search result (↑/↓). The modal footer has always
+   advertised this; assets/js/search.js finally implements it. */
+#results-container a.is-active {
+  background-color: var(--bg-secondary);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 /* ============================================================
    Breadcrumbs
    ============================================================ */
