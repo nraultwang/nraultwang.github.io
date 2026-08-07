@@ -96,6 +96,19 @@ Hand-written HTML pages need explicit `id=` on their headings —
 `projects.html` and `index.html` carry them. html-proofer's internal-hash check
 catches any that are missed.
 
+**Levels are h1–h3 and site-wide.** `jekyll-toc` reads `min_level` / `max_level`
+from site config only — there is no per-page override (see its
+`configuration.rb`). `min_level` has to be 1 because the Notion write-ups use
+`<h1>` as their top-level divider; `proj3_web` has six h1s and no h2s at all.
+
+**Consequence: any `<h1>` inside `content` needs `class="no_toc"`**, or
+`jekyll-toc` lists it *and* links it to an anchor that does not exist. That
+means page titles. `_layouts/post.html` carries the class (note that
+`default.html` runs `toc_only` on the output of `post.html`, so the post title
+*is* in scope), as do `research.html`, `projects.html`, `index.html`, and the
+`<h1 class="page-title">` plus the author-byline `<h3>` in each write-up.
+Forget one and html-proofer fails the build — that is the intended safety net.
+
 `assets/js/toc.js` only does scroll-spy.
 
 ### Notes (sidenotes / margin notes)
@@ -110,6 +123,31 @@ as the no-JS fallback.
 
 The `†` / superscript marker is always visible: it identifies which word a note
 annotates and is the jump link in End mode.
+
+Hover behaviour differs by mode. In **Margin** the note is already on screen, so
+hovering only highlights the marker–note pair (pure CSS, `[data-notes="margin"]
+.marginnote-wrap:hover`). In **End** it shows a popup preview: `notes.js` borrows
+the note element into a single shared `.note-popup` and returns it afterwards, so
+the note is never duplicated. The popup is itself a hover target, so a note
+containing a link stays open long enough to click it.
+
+**The trap, which has now bitten twice:** a note is authored with `float: right`
+and `margin-right: -(--note-width + --note-gap)` so it can sit in the gutter. Any
+container `notes.js` reparents it *into* must reset that, or the note renders
+outside its new box entirely. `.endnotes-item` and `.note-popup` share one reset
+rule for exactly this reason — extend that selector list rather than writing a
+third copy. Two-class selectors are also required there, to outrank the
+single-class no-JS fallback in the `max-width: 1360px` block.
+
+### Search
+
+`search.json` is **opt-out**: every post, and every page that does not set
+`search: false`, is indexed. It used to whitelist four URLs, which silently left
+the seven write-ups — ~95 KB, most of the site's prose — unsearchable. Opted out
+today: `smoke-test.md`, `license.md`, `apple_cpu.md`.
+
+`bin/smoke-test` asserts the index covers `/final_proj_web/` and excludes
+`/smoke-test/`, because a Liquid loop that indexes nothing fails silently.
 
 ### CSS design tokens
 
@@ -165,7 +203,7 @@ also hardcoded in `assets/js/notes.js`. Keep them in step.
 | `assets/js/widgets/` | Per-post interactive code, linted |
 | `bin/{new-post,import-notion,smoke-test}` | Authoring + verification |
 | `smoke-test.md` | Unlisted components page at `/smoke-test/` |
-| `search.json` | Search index: posts + the 4 main pages |
+| `search.json` | Search index: every post and page except `search: false` |
 
 ### Syntax highlighting
 
@@ -228,7 +266,8 @@ sees `assets/js/`.
 in production. It is a **page, not a post**, which is what keeps it out of the
 blog listing, `search.json`, `sitemap.xml` and `feed.xml` with no filtering code.
 (`jekyll-feed` has no per-post exclude, so a `hidden:` flag on a post would still
-leak into RSS.) `bin/smoke-test` asserts ~32 markers against it.
+leak into RSS.) `bin/smoke-test` asserts ~40 markers against it, plus a few
+against `/search.json` and `/final_proj_web/`.
 
 When you add a component, add it to `smoke-test.md` and add a check to
 `bin/smoke-test`.
@@ -239,11 +278,23 @@ When you add a component, add it to `smoke-test.md` and add a check to
 externally from the CS180 class site**. Never rename, move, or delete them or
 their internal filenames.
 
+They are **HTML** exports, not Markdown, so kramdown never touches them and
+writes no heading IDs — but Notion already put a UUID `id` on every heading, so
+a ToC has real anchors to link to.
+
 They carry front matter, so they are rendered Jekyll pages, not static
-passthrough. `_config.yml` scopes `render_with_liquid: false` to them —
-`final_proj_web/index.html` contains `\hat{{C}}` in MathML, which Liquid parsed
-as a tag and ate on every build. It also sets `toc: false` (they are 130–350 KB
-documents) and `section: projects`.
+passthrough. `_config.yml` scopes to them:
+
+- `render_with_liquid: false` — `final_proj_web/index.html` contains
+  `\hat{{C}}` in MathML, which Liquid parsed as a tag and ate on every build.
+- `toc: true` — these are the longest documents on the site and the ones that
+  most need a section list. This was `false` on the theory that Nokogiri over
+  seven 130–350 KB docs was expensive; measured, it is **96 ms for all seven**.
+- `section: projects`.
+
+Editing them **in place** is fine — that is how `no_toc` and the `title:` front
+matter got there. What must never change is a path: no renaming, moving, or
+deleting a folder or an internal filename.
 
 Image recompression, **in place only**:
 

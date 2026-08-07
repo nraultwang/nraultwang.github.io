@@ -1,6 +1,22 @@
 ---
 layout: null
 ---
+{% comment %}
+  Search index for assets/js/search.js (Fuse.js).
+
+  Pages are indexed OPT-OUT: everything is in unless it sets `search: false`.
+  This replaced a whitelist of four URLs, which silently left
+  the seven CS180 write-ups — ~95 KB, the bulk of the site's actual prose —
+  unsearchable, and would have dropped every page added after it.
+
+  Opted out today: smoke-test.md (unlisted by design), license.md, apple_cpu.md
+  (a stub linked from nowhere). The google*.html verification files carry no
+  front matter, so they are static files rather than pages and never appear here.
+
+  truncate guards against one runaway page bloating the index. The largest page
+  is final_proj_web at ~27 KB of stripped text, so 30000 indexes everything in
+  full today while still capping anything pathological.
+{% endcomment %}
 [
 {% assign first = true %}
 {% for post in site.posts %}
@@ -8,24 +24,19 @@ layout: null
   {
     "title"   : {{ post.title | jsonify }},
     "url"     : "{{ site.baseurl }}{{ post.url }}",
-    "content" : {{ post.content | strip_html | split: "
-" | join: " " | truncate: 5000 | jsonify }}
+    "content" : {{ post.content | strip_html | normalize_whitespace | truncate: 30000 | jsonify }}
   }
   {% assign first = false %}
 {% endfor %}
 {% for page in site.html_pages %}
-  {% comment %}
-    Index only the 4 main site pages (not the huge Notion-exported project write-ups,
-    not the Google verification stubs, not the license page).
-  {% endcomment %}
-  {% assign indexable_urls = '/,/blog/,/projects/,/research/' | split: ',' %}
-  {% if indexable_urls contains page.url %}
+  {% if page.search != false %}
     {% unless first %},{% endunless %}
     {
+      {% comment %}index.html deliberately has no title: — jekyll-seo-tag would
+      otherwise print the site name twice in <title>.{% endcomment %}
       "title"   : {{ page.title | default: 'Home' | jsonify }},
       "url"     : "{{ site.baseurl }}{{ page.url }}",
-      "content" : {{ page.content | strip_html | split: "
-" | join: " " | truncate: 5000 | jsonify }}
+      "content" : {{ page.content | strip_html | normalize_whitespace | truncate: 30000 | jsonify }}
     }
     {% assign first = false %}
   {% endif %}

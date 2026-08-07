@@ -19,6 +19,7 @@ plotly: true
 # Verify with: bin/smoke-test [./_site | http://localhost:4000 | <live url>]
 noindex: true
 sitemap: false
+search: false          # unlisted: keep it out of the search index too
 ---
 
 *Note to self: this post documents the interactive and visual components available on this site.

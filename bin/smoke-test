@@ -20,16 +20,27 @@ set -uo pipefail
 PATH_UNDER_TEST="/smoke-test/"
 TARGET="${1:-./_site}"
 
+# Fetch one path from whichever target was given. $2 is what to append when the
+# target is a directory rather than a URL (a served "/foo/" is "/foo/index.html"
+# on disk; a served "/foo.json" is just the file).
+fetch() {
+    local path="$1" suffix="${2:-}"
+    if [[ "$TARGET" == http://* || "$TARGET" == https://* ]]; then
+        curl -fsSL "${TARGET%/}${path}"
+    else
+        cat "${TARGET%/}${path}${suffix}"
+    fi
+}
+
 if [[ "$TARGET" == http://* || "$TARGET" == https://* ]]; then
-    URL="${TARGET%/}${PATH_UNDER_TEST}"
-    SOURCE="$URL"
-    BODY="$(curl -fsSL "$URL")" || { echo "FAIL: could not fetch $URL"; exit 1; }
+    SOURCE="${TARGET%/}${PATH_UNDER_TEST}"
 else
-    FILE="${TARGET%/}${PATH_UNDER_TEST}index.html"
-    SOURCE="$FILE"
-    [[ -f "$FILE" ]] || { echo "FAIL: $FILE not found — run 'npm run build' first"; exit 1; }
-    BODY="$(cat "$FILE")"
+    SOURCE="${TARGET%/}${PATH_UNDER_TEST}index.html"
+    [[ -f "$SOURCE" ]] || { echo "FAIL: $SOURCE not found — run 'npm run build' first"; exit 1; }
 fi
+
+BODY="$(fetch "$PATH_UNDER_TEST" index.html)" || { echo "FAIL: could not fetch $SOURCE"; exit 1; }
+INDEX="$(fetch /search.json)"                 || { echo "FAIL: could not fetch search.json"; exit 1; }
 
 echo "smoke-testing $SOURCE"
 echo
@@ -38,8 +49,8 @@ pass=0
 fail=0
 
 check() {
-    local label="$1" pattern="$2"
-    if grep -qE "$pattern" <<<"$BODY"; then
+    local label="$1" pattern="$2" body="${3:-$BODY}"
+    if grep -qE "$pattern" <<<"$body"; then
         printf '  \033[32mok\033[0m    %s\n' "$label"
         pass=$((pass + 1))
     else
@@ -119,11 +130,45 @@ else
     pass=$((pass + 1))
 fi
 
+# Search index. The index used to whitelist four URLs, so the seven CS180
+# write-ups — most of the site's prose — matched nothing: searching "Whistles"
+# or "Cameras", both of which appear only in final_proj_web, returned zero hits.
+# These assert the coverage rather than the mechanism, since the mechanism is
+# a Liquid loop that cannot fail loudly.
+check "search index covers the write-ups"  '"/final_proj_web/"'   "$INDEX"
+check "search index has deep page content" 'Whistles'             "$INDEX"
+check "search index covers the blog"       '"/blog/'              "$INDEX"
+check "write-up has a real title"          '"Neural Radiance Fields' "$INDEX"
+
+if grep -q '"/smoke-test/"' <<<"$INDEX"; then
+    printf '  \033[31mFAIL\033[0m  the unlisted smoke-test page leaked into search.json\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    unlisted page stays out of search.json\n'
+    pass=$((pass + 1))
+fi
+
 if grep -q '§' <<<"$BODY"; then
     printf '  \033[31mFAIL\033[0m  bare "§" label is back in the nav\n'
     fail=$((fail + 1))
 else
     printf '  \033[32mok\033[0m    no bare "§" nav label\n'
+    pass=$((pass + 1))
+fi
+
+# The longest document on the site, and the one whose sidebar section list was
+# switched off in config for so long that it read as a nav bug. Its headings are
+# Notion UUIDs, so a ToC here proves jekyll-toc found real anchors to link to.
+WRITEUP="$(fetch /final_proj_web/ index.html)" || WRITEUP=''
+check "write-up renders a section list"    'class="toc-list"'                 "$WRITEUP"
+check "write-up ToC links a Notion anchor" 'href="#1594d556-e62b-80b0'        "$WRITEUP"
+check "write-up nests under Projects"      '<li class="nav-item is-active">'  "$WRITEUP"
+
+if grep -qE 'toc-item[^>]*"><a href="#[^"]*">CS180 Final Projects' <<<"$WRITEUP"; then
+    printf '  \033[31mFAIL\033[0m  the page-title h1 is in the ToC (no_toc class missing)\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    page-title h1 excluded from the ToC\n'
     pass=$((pass + 1))
 fi
 

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: MIT License
+search: false
 ---
 
 MIT License

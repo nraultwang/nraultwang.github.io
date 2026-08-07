@@ -93,8 +93,11 @@
                 showPopup(marker, note);
             }
         });
-        marker.addEventListener('mouseleave', hidePopup);
-        marker.addEventListener('blur', hidePopup);
+        /* Delayed, so the pointer can travel from the marker into the popup —
+           note text may contain links, and an instant hide made them
+           unclickable. */
+        marker.addEventListener('mouseleave', scheduleHide);
+        marker.addEventListener('blur', scheduleHide);
 
         marker.addEventListener('click', function () {
             if (!previewable()) {
@@ -145,8 +148,20 @@
     document.body.appendChild(popup);
 
     let popupOwner = null;
+    let hideTimer = null;
+
+    function cancelHide() {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+    }
+
+    function scheduleHide() {
+        cancelHide();
+        hideTimer = window.setTimeout(hidePopup, 150);
+    }
 
     function hidePopup() {
+        cancelHide();
         if (!popupOwner) {
             return;
         }
@@ -163,6 +178,10 @@
             slot: { parent: note.parentNode, next: note.nextSibling },
         };
         popup.appendChild(note);
+        /* Park it off-screen before unhiding, so the measurement below happens
+           somewhere harmless rather than at last show's coordinates. */
+        popup.style.left = '-9999px';
+        popup.style.top = '0';
         popup.hidden = false;
 
         /* Position under the marker, clamped into the viewport. */
@@ -178,6 +197,13 @@
         popup.style.left = left + 'px';
         popup.style.top = top + 'px';
     }
+
+    /* The popup is a hover target in its own right, so the pointer can travel
+       from the marker onto it — note text may contain links, and an instant
+       hide on mouseleave made those unclickable. */
+    popup.addEventListener('mouseenter', cancelHide);
+    popup.addEventListener('focusin', cancelHide);
+    popup.addEventListener('mouseleave', scheduleHide);
 
     /* Keep this breakpoint in step with bp-note-float in assets/css/style.css. */
     const hasGutter = window.matchMedia('(min-width: 1361px)');

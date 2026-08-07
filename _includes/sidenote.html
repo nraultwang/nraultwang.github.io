@@ -1,16 +1,17 @@
 {% comment %}
-  Numbered sidenote / margin citation.
-
-  At ≥1360px: the note floats into the right gutter alongside the text.
-  At ≤1360px: the superscript number is the hover trigger; the note appears
-              as a popup tooltip when hovered or focused.
+  Numbered sidenote / margin citation. Same display machinery as
+  _includes/marginnote.html — see that file for the Margin / End / Off toggle
+  and the 1360px gutter breakpoint. The only difference is that the marker is a
+  superscript number rather than a †, so this reads as a citation.
 
   Usage:
     {% include sidenote.html num=1 text="Your note here. HTML is fine." %}
 
   Parameters:
     num  — visible counter (use sequential integers starting at 1)
-    text — note content; raw HTML accepted (links, <em>, etc.)
+    text — note content; raw HTML accepted (links, <em>, etc.). A link in here
+           is clickable in the End-mode hover preview: the popup stays open
+           while the pointer travels onto it.
 
   Place the include tag immediately after the word being cited, with no space before it.
 {% endcomment %}

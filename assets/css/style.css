@@ -925,6 +925,26 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 }
 .notes-toggle-hint[hidden] { display: none; }
 
+/* — margin —
+   The note is already on screen, so hovering the marker should not pop anything
+   up; it should say WHICH note belongs to this word. Marker and note are both
+   inside the wrap in this mode and :hover matches ancestors, so a single
+   selector lights the pair up from either end — no :has() needed. */
+[data-notes="margin"] .marginnote-wrap:hover .marginnote,
+[data-notes="margin"] .marginnote-wrap:focus-within .marginnote,
+[data-notes="margin"] .sidenote-wrap:hover .sidenote,
+[data-notes="margin"] .sidenote-wrap:focus-within .sidenote {
+  color: var(--text-main);
+  border-left-color: var(--link-color);
+}
+[data-notes="margin"] .marginnote-wrap:hover > .marginnote-marker,
+[data-notes="margin"] .marginnote-wrap:focus-within > .marginnote-marker,
+[data-notes="margin"] .sidenote-wrap:hover > .sidenote-ref,
+[data-notes="margin"] .sidenote-wrap:focus-within > .sidenote-ref {
+  color: var(--link-color);
+  cursor: help;
+}
+
 /* — off — */
 [data-notes="off"] .sidenote,
 [data-notes="off"] .marginnote { display: none !important; }
@@ -946,12 +966,19 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   color: var(--text-muted);
 }
 
-/* Reset the float/popup styling. The two-class selectors outrank the plain
-   .sidenote / .marginnote rules in the max-width:1360px block, which would
-   otherwise leave these display:none and absolutely positioned on narrow
-   screens — exactly where end mode is most useful. */
+/* Reset the gutter float. Any container that notes.js reparents a note INTO
+   needs this, because the note keeps the Tufte styling it was authored with:
+   float:right plus a negative right margin of (--note-width + --note-gap),
+   which would otherwise throw it clean outside its new box. The two-class
+   selectors also outrank the plain .sidenote / .marginnote rules in the
+   max-width:1360px block, which would otherwise leave these display:none and
+   absolutely positioned on narrow screens — exactly where end mode is most
+   useful. Both containers share one reset; they had drifted apart, and the
+   popup was missing it entirely. */
 .endnotes-item .sidenote,
-.endnotes-item .marginnote {
+.endnotes-item .marginnote,
+.note-popup .sidenote,
+.note-popup .marginnote {
   display: inline;
   position: static;
   float: none;
@@ -969,6 +996,14 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 }
 .endnotes-item .sidenote .sidenote-ref { display: none; }   /* the <ol> numbers it */
 
+/* The popup has no list to number it, so it keeps its own reference — but the
+   float that hangs it off the note's first line in the gutter has to go. */
+.note-popup .sidenote .sidenote-ref {
+  float: none;
+  margin: 0 4px 0 0;
+  vertical-align: baseline;
+}
+
 .endnotes-back {
   margin-left: 6px;
   font-size: 0.85em;
@@ -984,6 +1019,10 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
    in end mode the note is no longer inside .marginnote-wrap. */
 .note-popup {
   position: fixed;
+  /* Parked off-screen so the first show cannot flash at the static position:
+     notes.js unhides the box, measures it, and only then assigns left/top. */
+  top: 0;
+  left: -9999px;
   z-index: 900;
   width: var(--note-popup-width);
   max-width: calc(100vw - 24px);

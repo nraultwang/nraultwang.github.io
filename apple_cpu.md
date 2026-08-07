@@ -2,6 +2,7 @@
 layout: default
 title: "Apple CPU Analysis"
 section: projects
+search: false          # stub, not linked from anywhere yet
 ---
 
 <h1>{{ page.title }}</h1>

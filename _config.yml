@@ -29,8 +29,16 @@ future: false
 smoke_test_path: /smoke-test/
 
 # jekyll-toc. Class names match the sidebar CSS in assets/css/style.css.
+#
+# These levels are SITE-WIDE — jekyll-toc reads them from site config only and
+# has no per-page override (see its configuration.rb). min_level must be 1
+# because the Notion-exported write-ups use <h1> as their top-level section
+# divider: proj3_web has six h1s and no h2s at all, so min_level 2 showed only
+# its h3s. The cost of min_level 1 is that a page-title <h1> living inside
+# `content` would be listed too, and would link to an anchor that does not
+# exist — hence the `no_toc` class on those; see the legacy scopes below.
 toc:
-  min_level: 2
+  min_level: 1
   max_level: 3
   list_class: toc-list
   sublist_class: toc-list   # without this, nested h3 lists get no class and show bullets
@@ -52,24 +60,31 @@ defaults:
       # Posts live under /blog/ so the URL matches the breadcrumb trail.
       permalink: /blog/:title/
 
-  # The CS180 write-ups are Notion-exported Jekyll pages (they carry front
-  # matter), not static passthrough. Two things matter here:
+  # The CS180 write-ups are Notion-exported HTML with front matter, so they are
+  # rendered Jekyll pages, not static passthrough. Two things matter here:
   #   render_with_liquid: false — final_proj_web/index.html contains `\hat{{C}}`
   #     inside MathML; Liquid was parsing `{{C}}` as a tag and eating it on every
   #     build. Turning Liquid off for these paths fixes that corruption and cuts
   #     build time; the layout still renders normally.
-  #   toc: false — stops jekyll-toc running Nokogiri over seven 130-350 KB docs.
+  #   toc: true — these are the longest documents on the site and the ones that
+  #     most need a section list. It used to be false on the theory that running
+  #     Nokogiri over seven 130-350 KB docs was expensive; measured, it is 96 ms
+  #     for all seven combined. Kramdown never touches these files so it writes
+  #     no heading ids, but Notion already put a UUID id on every heading, so
+  #     `toc_only` has real anchors. Their <h1 class="page-title"> carries
+  #     `no_toc` (jekyll-toc skips that class) so the page title is not listed
+  #     twice and does not emit a dangling anchor.
   - scope:
       path: "proj*_web"
     values:
       section: projects
-      toc: false
+      toc: true
       render_with_liquid: false
   - scope:
       path: "final_proj_web"
     values:
       section: projects
-      toc: false
+      toc: true
       render_with_liquid: false
 
 exclude:
