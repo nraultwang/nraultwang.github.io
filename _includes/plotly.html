@@ -24,10 +24,17 @@
 {% assign _width  = include.width  | default: "100%" %}
 {% assign _height = include.height | default: "450px" %}
 
-<!-- Load Plotly once per page -->
-{% unless page.plotly_loaded %}
-  {% assign page.plotly_loaded = true %}
-  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+{% comment %}
+  Plotly itself is loaded by _layouts/default.html when the page sets `plotly: true`
+  in its front matter. This include only emits the container.
+
+  It used to try to load Plotly here, guarded by
+    {% unless page.plotly_loaded %}{% assign page.plotly_loaded = true %}
+  which never worked: Liquid's `assign` cannot write to a dotted path, so the flag
+  was never set and every include emitted another copy of the 3.5 MB CDN script.
+{% endcomment %}
+{% unless page.plotly %}
+  <!-- WARNING: this page uses plotly.html but has no `plotly: true` in its front matter. -->
 {% endunless %}
 
 <div{% if include.wide %} class="wide"{% endif %}>

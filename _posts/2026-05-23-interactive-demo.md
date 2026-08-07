@@ -1,7 +1,8 @@
 ---
-layout: post
 title: "Site Components - demo"
 date: 2026-05-23
+math: true
+plotly: true
 ---
 
 *Note to self: this post documents the interactive and visual components available on this site.
@@ -166,9 +167,8 @@ html_str = fig.to_html(full_html=False, include_plotlyjs='cdn')
 # paste html_str directly into your .md file
 ```
 
-**Option B — write JS inline (below uses raw script, no include needed):**
-
-<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+**Option B — write JS inline.** Set `plotly: true` in the front matter and the layout
+loads Plotly once for the page; never add a `<script src="…plot.ly…">` tag in a post.
 
 <div id="demo-plot" style="width:100%; height:420px; margin:1.5em 0;"></div>
 <script>

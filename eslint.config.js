@@ -1,19 +1,23 @@
 import js from '@eslint/js';
+import globals from 'globals';
 
 export default [
     js.configs.recommended,
+    {
+        // Vendored third-party bundles are not ours to lint.
+        ignores: ['assets/js/vendor/**'],
+    },
     {
         files: ['assets/js/**/*.js'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'script',   // assets/js files are plain scripts (no ESM)
             globals: {
-                document:   'readonly',
-                window:     'readonly',
-                navigator:  'readonly',
-                setTimeout: 'readonly',
-                Fuse:       'readonly',
-                Plotly:     'readonly',
+                // Covers document, window, navigator, localStorage, fetch,
+                // IntersectionObserver, requestAnimationFrame, console, …
+                ...globals.browser,
+                Fuse:   'readonly',
+                Plotly: 'readonly',
             },
         },
         rules: {

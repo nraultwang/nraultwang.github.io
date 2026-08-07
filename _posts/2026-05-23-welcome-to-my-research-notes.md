@@ -1,5 +1,4 @@
 ---
-layout: post
 title: "Welcome to my Research and Learning Blog"
 date: 2026-05-23
 ---

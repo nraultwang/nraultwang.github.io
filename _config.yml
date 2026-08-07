@@ -1,13 +1,74 @@
 title: Nicolas Rault-Wang
-description: Nicolas Rault-Wang | Computational Imaging & ML Research
+# Used by jekyll-seo-tag as the homepage tagline; keep it free of the site title,
+# which seo-tag prepends itself (otherwise the <title> repeats the name twice).
+description: Computational imaging and machine learning research
 url: "https://nraultwang.github.io"
+lang: en
+author:
+  name: Nicolas Rault-Wang
 
 cv_url: "https://drive.google.com/file/d/1DscXdmrnUY5cKPE5OF_c_DEvqWti1Gks/view?usp=drive_link"
+
+plugins:
+  - jekyll-feed
+  - jekyll-sitemap
+  - jekyll-seo-tag
+  - jekyll-toc
+
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  math_engine: mathjax
+
+# Don't publish posts dated in the future. Use `--future` for local preview.
+future: false
+
+# jekyll-toc. Class names match the sidebar CSS in assets/css/style.css.
+toc:
+  min_level: 2
+  max_level: 3
+  list_class: toc-list
+  item_class: toc-item
+
+# NOTE: deliberately no site-wide `layout` default. Jekyll applies defaults
+# differently to pages (default_proc — fires only on a missing key) than to
+# documents (Utils.merge_values — an explicit `nil` LOSES to the default), so a
+# site-wide layout default would silently override `layout: null` in a future
+# collection. Scope it to posts, which is where the repetition actually is.
+defaults:
+  - scope:
+      path: ""
+      type: "posts"
+    values:
+      layout: post
+      section: blog
+      toc: true
+
+  # The CS180 write-ups are Notion-exported Jekyll pages (they carry front
+  # matter), not static passthrough. Two things matter here:
+  #   render_with_liquid: false — final_proj_web/index.html contains `\hat{{C}}`
+  #     inside MathML; Liquid was parsing `{{C}}` as a tag and eating it on every
+  #     build. Turning Liquid off for these paths fixes that corruption and cuts
+  #     build time; the layout still renders normally.
+  #   toc: false — stops jekyll-toc running Nokogiri over seven 130-350 KB docs.
+  - scope:
+      path: "proj*_web"
+    values:
+      section: projects
+      toc: false
+      render_with_liquid: false
+  - scope:
+      path: "final_proj_web"
+    values:
+      section: projects
+      toc: false
+      render_with_liquid: false
 
 exclude:
   - package.json
   - package-lock.json
   - eslint.config.js
+  - .stylelintrc.json
   - node_modules/
   - Gemfile
   - Gemfile.lock
@@ -15,8 +76,9 @@ exclude:
   - CLAUDE.md
   - docs/
   - _templates/
+  - bin/
+  - vendor/
+  - "*.zip"
+  - final_proj_web_old/
+  - test.txt
   - "*.py"
-
-markdown: kramdown
-kramdown:
-  math_engine: mathjax

@@ -1,0 +1,75 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never cancel an in-flight deploy; queue instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version-file: .ruby-version
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        env:
+          JEKYLL_ENV: production
+        run: |
+          bundle exec jekyll build \
+            --baseurl "${{ steps.pages.outputs.base_path }}" \
+            --strict_front_matter --trace
+
+      # Internal links, images, scripts, and heading anchors. The legacy
+      # CS180 write-ups are excluded as SOURCES (they are ~300 MB of
+      # Notion-exported HTML with long-dead outbound links), but links
+      # POINTING AT them are still verified -- which is what protects the
+      # externally linked proj*_web/ URLs from regressions.
+      - name: Check HTML
+        run: |
+          bundle exec htmlproofer ./_site \
+            --disable-external \
+            --checks Links,Images,Scripts \
+            --ignore-files "/_site\/(proj[0-9a-z]*_web|final_proj_web)\//"
+
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

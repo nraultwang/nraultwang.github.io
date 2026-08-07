@@ -17,8 +17,13 @@
     loop        — default true
 {% endcomment %}
 
-{% assign _autoplay = include.autoplay | default: true %}
-{% assign _loop     = include.loop     | default: true %}
+{% comment %}
+  Do NOT use `include.autoplay | default: true` here. Liquid's `default` filter treats
+  `false` as empty and substitutes the default, so `autoplay=false` was unreachable —
+  the documented click-to-play option never worked. Test against false explicitly.
+{% endcomment %}
+{% assign _autoplay = true %}{% if include.autoplay == false %}{% assign _autoplay = false %}{% endif %}
+{% assign _loop     = true %}{% if include.loop     == false %}{% assign _loop     = false %}{% endif %}
 {% assign _class    = "" %}
 {% if include.full_bleed %}{% assign _class = "full-bleed" %}{% elsif include.wide %}{% assign _class = "wide" %}{% endif %}
 

@@ -1,12 +1,23 @@
 {
   "name": "nraultwang-github-io",
   "private": true,
+  "type": "module",
   "description": "Personal academic website — Nicolas Rault-Wang",
   "scripts": {
-    "lint": "eslint assets/js/"
+    "serve": "bundle exec jekyll serve --livereload --future",
+    "build": "bundle exec jekyll build --strict_front_matter --trace",
+    "lint:js": "eslint assets/js/",
+    "lint:css": "stylelint \"assets/css/**/*.css\"",
+    "lint": "npm run lint:js && npm run lint:css",
+    "test:html": "bundle exec htmlproofer ./_site --disable-external --checks Links,Images,Scripts --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\"",
+    "test:links": "bundle exec htmlproofer ./_site --checks Links --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\" --ignore-status-codes 403,429,999 --ignore-urls \"/linkedin\\.com/,/drive\\.google\\.com/,/docs\\.google\\.com/\"",
+    "check": "npm run lint && npm run build && npm run test:html",
+    "new-post": "bin/new-post"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
-    "eslint": "^9.0.0"
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "stylelint": "^16.0.0"
   }
 }

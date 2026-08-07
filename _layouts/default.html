@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if page.title and page.title != 'Home' %}{{ page.title }} | {% endif %}{{ site.title }}</title>
-    <meta name="description" content="{% if page.description %}{{ page.description }}{% else %}{{ site.description }}{% endif %}">
+    {% seo %}
 
     <!-- Dark Mode Init — must run before paint to prevent flash -->
     <script>
@@ -28,15 +27,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 
-    <!-- Styles -->
+    <!-- Styles. Code highlighting is done at build time by Rouge (see rouge.css);
+         there is no client-side syntax highlighter. -->
     <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/rouge.css' | relative_url }}">
 
-    <!-- Highlight.js (code syntax) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
-    <script>document.addEventListener('DOMContentLoaded', function () { hljs.highlightAll(); });</script>
-
-    <!-- MathJax 3 — renders $…$ and $$…$$ LaTeX -->
+    {% if page.math %}
+    <!-- MathJax 3 — renders $…$ and $$…$$ LaTeX. Opt in with `math: true`. -->
     <script>
     MathJax = {
         tex: {
@@ -46,10 +43,13 @@
         }
     };
     </script>
-    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+    {% endif %}
 
-    <!-- Fuse.js — client-side fuzzy search -->
-    <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
+    {% if page.plotly %}
+    <!-- Plotly — opt in with `plotly: true`. Loaded once, here, never per-include. -->
+    <script defer src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    {% endif %}
 </head>
 <body>
 <div class="app-container">
@@ -248,7 +248,10 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-<!-- Search -->
+<!-- Search. Fuse.js is deferred rather than blocking in <head>: deferred scripts
+     run before DOMContentLoaded, so `Fuse` is defined by the time the handler below
+     fires, but it no longer delays first paint on every page. -->
+<script defer src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var modal   = document.getElementById('search-modal');
