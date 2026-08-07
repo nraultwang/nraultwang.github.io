@@ -23,11 +23,17 @@ kramdown:
 # Don't publish posts dated in the future. Use `--future` for local preview.
 future: false
 
+# Unlisted components page, deployed but not linked or indexed. It exists so the
+# DEPLOYED site can be checked, not just a local build. Same URL either way.
+# Verify with: bin/smoke-test [./_site | http://localhost:4000 | https://nraultwang.github.io]
+smoke_test_path: /smoke-test/
+
 # jekyll-toc. Class names match the sidebar CSS in assets/css/style.css.
 toc:
   min_level: 2
   max_level: 3
   list_class: toc-list
+  sublist_class: toc-list   # without this, nested h3 lists get no class and show bullets
   item_class: toc-item
 
 # NOTE: deliberately no site-wide `layout` default. Jekyll applies defaults

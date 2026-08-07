@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% seo %}
+    {%- if page.noindex %}
+    <meta name="robots" content="noindex,nofollow">
+    {%- endif %}
 
     <!-- Dark Mode Init — must run before paint to prevent flash -->
     <script>
@@ -310,6 +313,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <!-- Code copy buttons + figure utilities -->
 <script src="{{ '/assets/js/figures.js' | relative_url }}"></script>
+
+<!-- Sidenote / margin-note display toggle (margin | end | off) -->
+<script defer src="{{ '/assets/js/notes.js' | relative_url }}"></script>
 
 </body>
 </html>

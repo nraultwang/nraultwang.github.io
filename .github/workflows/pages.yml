@@ -61,6 +61,12 @@ jobs:
             --checks Links,Images,Scripts \
             --ignore-files "/_site\/(proj[0-9a-z]*_web|final_proj_web)\//"
 
+      # Assert every component still renders. The same script runs against the
+      # live site after deploy, since a passing local build is not proof that
+      # GitHub Pages serves it correctly.
+      - name: Smoke test the build
+        run: bin/smoke-test ./_site
+
       - uses: actions/upload-pages-artifact@v3
 
   deploy:
@@ -73,3 +79,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # The point of the unlisted smoke-test page: verify the DEPLOYED site, not
+      # just the build artifact. Non-blocking — the deploy has already happened,
+      # so this reports rather than gates.
+      - uses: actions/checkout@v4
+      - name: Smoke test the deployed site
+        continue-on-error: true
+        run: |
+          sleep 20
+          bin/smoke-test "${{ steps.deployment.outputs.page_url }}"

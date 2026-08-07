@@ -267,38 +267,44 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
    entries, so there is nothing to rule off. The old container was always in the
    DOM with an unconditional border, leaving a stray divider on pages with no
    headings (/blog, /license). */
-.nav-toc { padding: 2px 0 8px 10px; }
+.nav-toc { padding: 2px 0 10px 10px; }
 
+/* Sentence-case italic rather than uppercase letter-spaced: this is a quiet
+   orienting label, not a section heading, and small caps at this size read as
+   shouting next to the nav links. */
 .nav-toc-label {
-  margin: 4px 0;
+  margin: 6px 0 4px;
   padding: 0 10px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 400;
+  font-style: italic;
   color: var(--text-light);
+  opacity: 0.75;
 }
 
 .toc-list { list-style: none; margin: 0; padding: 0 0 0 10px; }
-.toc-list .toc-list { padding-left: 12px; }   /* h3 nesting, from jekyll-toc */
+.nav-toc ul { list-style: none; }               /* belt and braces vs. sublist_class */
+.toc-list .toc-list { padding-left: 10px; }     /* h3 nesting, from jekyll-toc */
 
+/* Each link carries its own left border, so the stacked links form one
+   continuous hairline rail and the current section simply lights up its own
+   segment of it. No border-radius or background — either would break the rail. */
 .toc-list a {
   display: block;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 0 3px 10px;
   font-size: 0.78rem;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--text-light);
   text-decoration: none;
-  border-left: 2px solid transparent;
+  border-left: 2px solid var(--border-color);
   transition: color 0.15s, border-color 0.15s;
 }
-.toc-list a:hover { color: var(--link-color); text-decoration: none; }
-.toc-list a.is-current {
+.toc-list a:hover {
   color: var(--link-color);
-  background-color: var(--bg-secondary);
-  border-left-color: var(--link-color);
+  border-left-color: var(--text-light);
+  text-decoration: none;
 }
+.toc-list a.is-current { color: var(--link-color); border-left-color: var(--link-color); }
 /* Note: no font-weight change on active — bold is physically wider and causes text reflow/jitter. */
 
 /* ============================================================
@@ -882,6 +888,109 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   font-size: 0.75em;
   color: var(--link-color);
 }
+
+/* ============================================================
+   Note display modes (assets/js/notes.js sets data-notes on <html>)
+   margin — default, styling lives in the two blocks above
+   end    — notes collected into a list at the foot of the post
+   off    — notes suppressed
+   ============================================================ */
+
+/* — The control, injected into .post-header when a post has notes — */
+.notes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.notes-toggle-label {
+  font-size: 0.72rem;
+  color: var(--text-light);
+  padding: 0 8px 0 6px;
+}
+.notes-toggle button {
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 5px 10px;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.notes-toggle button:hover { color: var(--text-main); background-color: var(--bg-secondary); }
+.notes-toggle button.is-active { color: var(--bg-main); background-color: var(--accent); }
+
+/* — off — */
+[data-notes="off"] .sidenote,
+[data-notes="off"] .marginnote { display: none !important; }
+[data-notes="off"] .sidenote-ref,
+[data-notes="off"] .marginnote-marker { opacity: 0.35; cursor: default; }
+
+/* — end — */
+.endnotes {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+.endnotes-heading { font-size: 1.05rem; margin: 0 0 4px; border: 0; padding: 0; }
+.endnotes-list { margin: 0; padding-left: 1.4em; }
+.endnotes-item {
+  margin: 0 0 0.7em;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* Reset the float/popup styling. The two-class selectors outrank the plain
+   .sidenote / .marginnote rules in the max-width:1360px block, which would
+   otherwise leave these display:none and absolutely positioned on narrow
+   screens — exactly where end mode is most useful. */
+.endnotes-item .sidenote,
+.endnotes-item .marginnote {
+  display: inline;
+  position: static;
+  float: none;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.endnotes-item .sidenote .sidenote-ref { display: none; }   /* the <ol> numbers it */
+
+.endnotes-back {
+  margin-left: 6px;
+  font-size: 0.85em;
+  text-decoration: none;
+}
+
+/* Markers become jump links rather than hover triggers. The dagger is hidden at
+   wide viewports in margin mode, so bring it back here. */
+[data-notes="end"] .marginnote-marker {
+  display: inline-block;
+  color: var(--link-color);
+  font-size: 0.72em;
+  line-height: 1;
+  font-weight: 600;
+  vertical-align: super;
+  padding: 0 1px;
+  cursor: pointer;
+}
+[data-notes="end"] .sidenote-ref { cursor: pointer; }
+[data-notes="end"] .marginnote-wrap:hover .marginnote,
+[data-notes="end"] .sidenote-wrap:hover .sidenote { display: inline; }
 
 /* ============================================================
    Responsive

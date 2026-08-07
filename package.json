@@ -11,7 +11,8 @@
     "lint": "npm run lint:js && npm run lint:css",
     "test:html": "bundle exec htmlproofer ./_site --disable-external --checks Links,Images,Scripts --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\"",
     "test:links": "bundle exec htmlproofer ./_site --checks Links --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\" --ignore-status-codes 403,429,999 --ignore-urls \"/linkedin\\.com/,/drive\\.google\\.com/,/docs\\.google\\.com/\"",
-    "check": "npm run lint && npm run build && npm run test:html",
+    "test:smoke": "bin/smoke-test",
+    "check": "npm run lint && npm run build && npm run test:html && npm run test:smoke",
     "new-post": "bin/new-post"
   },
   "devDependencies": {

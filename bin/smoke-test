@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+#
+# smoke-test — assert that every site component still renders.
+#
+# The components page (_posts/2026-05-23-interactive-demo.md) is deployed but
+# unlisted, at a permalink that is identical locally and in production. This
+# script fetches it and greps for a marker proving each feature survived the
+# build. A local build passing is NOT proof the deployed site is fine, so the
+# same command works against either:
+#
+#   bin/smoke-test                                    # ./_site (after a build)
+#   bin/smoke-test http://localhost:4000              # a running dev server
+#   bin/smoke-test https://nraultwang.github.io       # the deployed site
+#
+# Exit 0 = all checks passed. Exit 1 = at least one component regressed.
+
+set -uo pipefail
+
+# Keep this in sync with `smoke_test_path` in _config.yml.
+PATH_UNDER_TEST="/smoke-test/"
+TARGET="${1:-./_site}"
+
+if [[ "$TARGET" == http://* || "$TARGET" == https://* ]]; then
+    URL="${TARGET%/}${PATH_UNDER_TEST}"
+    SOURCE="$URL"
+    BODY="$(curl -fsSL "$URL")" || { echo "FAIL: could not fetch $URL"; exit 1; }
+else
+    FILE="${TARGET%/}${PATH_UNDER_TEST}index.html"
+    SOURCE="$FILE"
+    [[ -f "$FILE" ]] || { echo "FAIL: $FILE not found — run 'npm run build' first"; exit 1; }
+    BODY="$(cat "$FILE")"
+fi
+
+echo "smoke-testing $SOURCE"
+echo
+
+pass=0
+fail=0
+
+check() {
+    local label="$1" pattern="$2"
+    if grep -qE "$pattern" <<<"$BODY"; then
+        printf '  \033[32mok\033[0m    %s\n' "$label"
+        pass=$((pass + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  %s  (no match for /%s/)\n' "$label" "$pattern"
+        fail=$((fail + 1))
+    fi
+}
+
+# Page chrome
+check "nav renders from _data/nav.yml"   '<nav class="nav nav--sidebar'
+check "active section is Blog"           '<li class="nav-item is-active">'
+check "build-time ToC present"           'class="toc-list"'
+check "ToC anchors a real heading"       'href="#copyable-latex-math"'
+check "breadcrumbs render"               '<nav class="breadcrumbs"'
+check "unlisted: noindex meta"           'name="robots" content="noindex'
+
+# Content components
+check "figure include"                   '<figure>|<figure class='
+check "figcaption"                       '<figcaption>'
+check "wide figure breakout"             'class="wide"'
+check "callout include"                  'class="callout'
+check "sidenote include"                 'class="sidenote-wrap"'
+check "marginnote include"               'class="marginnote-wrap"'
+check "video include"                    '<video'
+
+# Build-time rendering
+check "Rouge highlighted code"           'class="highlight"'
+check "Rouge token spans"                '<span class="(k|kn|s|nf|c1)">'
+check "Rouge stylesheet linked"          'assets/css/rouge\.css'
+
+# Opt-in heavy assets (this page sets math: true and plotly: true)
+check "MathJax loaded (math: true)"      'mathjax@3\.2\.2'
+check "MathJax display math present"     '\\\[|\$\$'
+check "Plotly loaded (plotly: true)"     'cdn\.plot\.ly/plotly-2\.32\.0'
+
+# Plotly must appear exactly once. Counting is clearer than a regex, and this is
+# a real past regression: the old plotly.html include emitted a duplicate tag.
+plotly_tags=$(grep -oE '<script[^>]*cdn\.plot\.ly[^>]*>' <<<"$BODY" | wc -l | tr -d ' ')
+if [[ "$plotly_tags" == "1" ]]; then
+    printf '  \033[32mok\033[0m    Plotly script tag appears exactly once\n'
+    pass=$((pass + 1))
+else
+    printf '  \033[31mFAIL\033[0m  Plotly script tag appears %s times (want 1)\n' "$plotly_tags"
+    fail=$((fail + 1))
+fi
+
+# Site JS
+check "toc.js loaded"                    'assets/js/toc\.js'
+check "notes.js loaded"                  'assets/js/notes\.js'
+check "figures.js loaded"                'assets/js/figures\.js'
+
+# Regressions we have already fixed once and do not want back. These are absence
+# checks, so they are written directly rather than through check().
+if grep -q 'highlight\.min\.js' <<<"$BODY"; then
+    printf '  \033[31mFAIL\033[0m  Highlight.js is back (should be Rouge only)\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    no Highlight.js (Rouge only)\n'
+    pass=$((pass + 1))
+fi
+
+if grep -q '§' <<<"$BODY"; then
+    printf '  \033[31mFAIL\033[0m  bare "§" label is back in the nav\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    no bare "§" nav label\n'
+    pass=$((pass + 1))
+fi
+
+echo
+if [[ "$fail" -eq 0 ]]; then
+    printf '\033[32m%d checks passed.\033[0m\n' "$pass"
+    exit 0
+fi
+printf '\033[31m%d passed, %d FAILED.\033[0m\n' "$pass" "$fail"
+exit 1

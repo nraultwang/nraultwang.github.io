@@ -1,8 +1,24 @@
 ---
-title: "Site Components - demo"
+layout: post
+title: "Site Components — smoke test"
 date: 2026-05-23
+permalink: /smoke-test/
+section: blog
+toc: true
 math: true
 plotly: true
+# Deployed but undiscoverable. This is a PAGE, not a post, which is what keeps it
+# out of site.posts and therefore out of the blog listing, search.json and
+# feed.xml automatically — jekyll-feed has no per-post exclude, so filtering a
+# post would have leaked it into the RSS feed.
+#   noindex:  emits <meta name="robots" content="noindex,nofollow">
+#   sitemap:  keeps it out of sitemap.xml (honoured by jekyll-sitemap)
+# The permalink is fixed, so the URL is the same locally and in production:
+#   local  http://localhost:4000/smoke-test/
+#   live   https://nraultwang.github.io/smoke-test/
+# Verify with: bin/smoke-test [./_site | http://localhost:4000 | <live url>]
+noindex: true
+sitemap: false
 ---
 
 *Note to self: this post documents the interactive and visual components available on this site.
@@ -12,7 +28,7 @@ Keep it up to date as you add new things!*
 
 ## Copyable LaTeX math
 
-MathJax 3 is loaded on every page. Right-click any rendered equation → **Copy TeX** to get the raw LaTeX.
+MathJax 3 loads only on posts that set `math: true` in their front matter. Right-click any rendered equation → **Copy TeX** to get the raw LaTeX.
 
 Inline math with `$...$`: The ELBO is $\mathcal{L}(\theta, \phi; x)$.
 
@@ -32,7 +48,7 @@ $$
 
 ## Code with copy button
 
-Code blocks get a **Copy** button on hover (top-right of the block). Syntax highlighting via Highlight.js.
+Code blocks get a **Copy** button on hover (top-right of the block). Syntax highlighting is done at build time by Rouge, so it works with JavaScript disabled and follows the light/dark theme.
 
 ```python
 import numpy as np
