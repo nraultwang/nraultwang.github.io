@@ -26,6 +26,8 @@
 {% assign _loop     = true %}{% if include.loop     == false %}{% assign _loop     = false %}{% endif %}
 {% assign _class    = "" %}
 {% if include.full_bleed %}{% assign _class = "full-bleed" %}{% elsif include.wide %}{% assign _class = "wide" %}{% endif %}
+{% capture _src %}{% include asset_path.html src=include.src %}{% endcapture %}
+{% if include.webm_src %}{% capture _webm %}{% include asset_path.html src=include.webm_src %}{% endcapture %}{% endif %}
 
 <figure{% if _class != "" %} class="{{ _class }}"{% endif %}>
   <video
@@ -34,8 +36,8 @@
     muted
     playsinline
     style="width:100%; border-radius:4px;">
-    {% if include.webm_src %}<source src="{{ include.webm_src | relative_url }}" type="video/webm">{% endif %}
-    <source src="{{ include.src | relative_url }}" type="video/mp4">
+    {% if include.webm_src %}<source src="{{ _webm }}" type="video/webm">{% endif %}
+    <source src="{{ _src }}" type="video/mp4">
   </video>
   {% if include.caption %}
   <figcaption>{{ include.caption }}</figcaption>

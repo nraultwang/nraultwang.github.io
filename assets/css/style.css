@@ -192,8 +192,8 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
    Layout: centered content column with left nav + right gutter for annotations
    ============================================================
    Symmetric 1fr gutters keep content centered at all widths.
-   The right 1fr gutter is free for sidenotes/marginnotes at ≥1340px.
-   At ≤1000px: left sidebar hides and the grid collapses to a single column.
+   The right 1fr gutter is free for sidenotes/marginnotes at ≥1360px.
+   At ≤1040px: left sidebar hides and the grid collapses to a single column.
 
    Grid: [1fr] [--sidebar-width] [--sidebar-gap] [--content-width] [1fr]
    All column sizes are CSS variables — change them in :root above.
@@ -462,8 +462,8 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
    Margin notes (used via _includes/marginnote.html)
    Two modes:
    - .margin-note   → simple inline block-quote aside (border-left, indented)
-   - .marginnote    → Tufte-style: floats into right gutter at ≥1320px;
-                      appears as a hover popup below the † marker at ≤1320px.
+   - .marginnote    → Tufte-style: floats into right gutter at ≥1360px;
+                      appears as a hover popup below the † marker at ≤1360px.
    ============================================================ */
 .margin-note {
   font-size: 0.82rem;
@@ -474,11 +474,24 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   margin: 1em 0;
 }
 
-/* Wrapper is a transparent pass-through at ≥1320px */
+/* Wrapper is a transparent pass-through at ≥1360px */
 .marginnote-wrap { display: inline; }
 
-/* The † marker is only shown at ≤1320px as a hover trigger */
-.marginnote-marker { display: none; }
+/* The † marker is always visible. It used to be hidden whenever the note itself
+   was in the gutter, on the theory that a visible note needs no reference — but
+   that left no way to tell WHICH word a note annotates, and made the marker
+   appear and vanish as the window resized. It is also the jump link in end mode. */
+.marginnote-marker {
+  display: inline-block;
+  color: var(--link-color);
+  font-size: 0.72em;
+  line-height: 1;
+  font-weight: 600;
+  vertical-align: super;
+  padding: 0 1px;
+  cursor: default;
+  user-select: none;
+}
 
 /* Tufte-style floating margin note — appears in right gutter at ≥1360px.
    margin-right pulls the note out of the flow by (--note-width + --note-gap).
@@ -851,10 +864,10 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 /* ============================================================
    Sidenotes — numbered margin citations (via _includes/sidenote.html)
    Like marginnote but with a superscript counter instead of the † marker.
-   Floats right at ≥1320px; appears as hover popup below that breakpoint.
+   Floats right at ≥1360px; appears as hover popup below that breakpoint.
    ============================================================ */
 
-/* Sidenote wrapper — transparent at ≥1320px */
+/* Sidenote wrapper — transparent at ≥1360px */
 .sidenote-wrap { display: inline; }
 
 .sidenote-ref {
@@ -926,6 +939,16 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 .notes-toggle button:hover { color: var(--text-main); background-color: var(--bg-secondary); }
 .notes-toggle button.is-active { color: var(--bg-main); background-color: var(--accent); }
 
+/* Shown only when a Margin preference cannot be honoured, so the selected
+   button never silently contradicts what is on screen. */
+.notes-toggle-hint {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: var(--text-light);
+  padding: 0 8px 0 2px;
+}
+.notes-toggle-hint[hidden] { display: none; }
+
 /* — off — */
 [data-notes="off"] .sidenote,
 [data-notes="off"] .marginnote { display: none !important; }
@@ -976,18 +999,8 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   text-decoration: none;
 }
 
-/* Markers become jump links rather than hover triggers. The dagger is hidden at
-   wide viewports in margin mode, so bring it back here. */
-[data-notes="end"] .marginnote-marker {
-  display: inline-block;
-  color: var(--link-color);
-  font-size: 0.72em;
-  line-height: 1;
-  font-weight: 600;
-  vertical-align: super;
-  padding: 0 1px;
-  cursor: pointer;
-}
+/* Markers act as jump links rather than hover triggers. */
+[data-notes="end"] .marginnote-marker,
 [data-notes="end"] .sidenote-ref { cursor: pointer; }
 [data-notes="end"] .marginnote-wrap:hover .marginnote,
 [data-notes="end"] .sidenote-wrap:hover .sidenote { display: inline; }
@@ -1031,17 +1044,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
     position: relative;
     vertical-align: baseline;
   }
-  .marginnote-marker {
-    display: inline-block;
-    color: var(--link-color);
-    font-size: 0.72em;
-    line-height: 1;
-    cursor: help;
-    padding: 0 1px;
-    font-weight: 600;
-    user-select: none;
-    vertical-align: super;
-  }
+  .marginnote-marker { cursor: help; }
   .marginnote {
     display: none;
     float: none; clear: none;

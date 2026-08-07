@@ -18,9 +18,10 @@
 {% assign _loading = include.loading | default: "lazy" %}
 {% assign _class = "" %}
 {% if include.full_bleed %}{% assign _class = "full-bleed" %}{% elsif include.wide %}{% assign _class = "wide" %}{% endif %}
+{% capture _src %}{% include asset_path.html src=include.src %}{% endcapture %}
 
 <figure{% if _class != "" %} class="{{ _class }}"{% endif %}>
-  <img src="{{ include.src | relative_url }}"
+  <img src="{{ _src }}"
        alt="{{ include.alt | default: include.caption | default: "" }}"
        loading="{{ _loading }}"
        decoding="async">

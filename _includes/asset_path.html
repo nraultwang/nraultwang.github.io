@@ -1,0 +1,28 @@
+{%- comment -%}
+  Resolve a media path relative to the current post's own asset folder.
+
+  Called by figure.html and video.html so a post can write just a filename:
+
+      {% include figure.html src="fig1.png" %}
+
+  instead of repeating the full path in every include:
+
+      {% include figure.html src="/assets/posts/2026-08-06-my-post/fig1.png" %}
+
+  A src that is already absolute (starts with /) or external (contains ://) is
+  passed through untouched, so existing posts keep working.
+
+  The folder name is the source filename without its extension, which for a post
+  is exactly the dated slug — _posts/2026-08-06-my-post.md maps to
+  assets/posts/2026-08-06-my-post/. bin/new-post creates both together.
+
+  Params:
+    src — filename, absolute path, or URL (required)
+{%- endcomment -%}
+{%- assign _lead = include.src | slice: 0, 1 -%}
+{%- if include.src contains '://' or _lead == '/' -%}
+{{- include.src -}}
+{%- else -%}
+{%- assign _dir = page.path | split: '/' | last | split: '.' | first -%}
+{{- '/assets/posts/' | append: _dir | append: '/' | append: include.src | relative_url -}}
+{%- endif -%}

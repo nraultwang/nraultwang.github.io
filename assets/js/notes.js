@@ -1,15 +1,21 @@
 /* notes.js — reader control for sidenotes and margin notes.
  *
- * Three modes, persisted in localStorage:
- *   margin  notes float into the right gutter (default; falls back to hover
- *           popups below the note-float breakpoint, handled entirely in CSS)
+ * Three preferences, persisted in localStorage:
+ *   margin  notes float into the right gutter
  *   end     notes are collected into a numbered "Notes" list at the end of the
  *           post, with links both ways
  *   off     notes are hidden and their markers dimmed
  *
- * Only "end" needs to move DOM nodes; the other two are pure CSS driven by the
- * data-notes attribute on <html>. Each note's original position is recorded up
- * front so returning to margin mode restores it exactly.
+ * Preference vs. effective mode. There is only a right gutter to float into
+ * above the note-float breakpoint. Below it the notes used to become hover-only
+ * popups, which meant the text was unreachable by touch and simply looked like
+ * it had vanished when you narrowed the window. So "margin" degrades to "end"
+ * whenever the gutter is gone: the preference is remembered and restored when
+ * there is room again, but content is never hidden behind a hover.
+ *
+ * Only "end" moves DOM nodes; the others are CSS driven by data-notes on <html>.
+ * Each note's original position is recorded up front so margin mode restores it
+ * exactly.
  */
 
 (function () {
@@ -102,9 +108,18 @@
         aside.hidden = true;
     }
 
+    /* Keep this breakpoint in step with bp-note-float in assets/css/style.css. */
+    const hasGutter = window.matchMedia('(min-width: 1361px)');
+
+    let preference = 'margin';
     let current = null;
 
-    function apply(mode) {
+    /* What we can actually render, given the viewport. */
+    function effective(pref) {
+        return (pref === 'margin' && !hasGutter.matches) ? 'end' : pref;
+    }
+
+    function render(mode) {
         if (mode === current) {
             return;
         }
@@ -117,19 +132,34 @@
         }
         root.setAttribute('data-notes', mode);
         current = mode;
+    }
 
+    function syncControls() {
         Array.from(controls.querySelectorAll('button')).forEach(function (b) {
-            const on = b.dataset.mode === mode;
+            const on = b.dataset.mode === preference;
             b.classList.toggle('is-active', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        /* Explain the override rather than silently contradicting the button. */
+        const overridden = preference === 'margin' && effective(preference) !== 'margin';
+        hint.hidden = !overridden;
+    }
 
+    function select(pref) {
+        preference = pref;
+        render(effective(pref));
+        syncControls();
         try {
-            window.localStorage.setItem(STORAGE_KEY, mode);
+            window.localStorage.setItem(STORAGE_KEY, pref);
         } catch (_e) {
-            /* Private browsing — mode still applies for this page view. */
+            /* Private browsing — the choice still applies for this page view. */
         }
     }
+
+    hasGutter.addEventListener('change', function () {
+        render(effective(preference));
+        syncControls();
+    });
 
     /* ── Control ── */
     const controls = document.createElement('div');
@@ -147,9 +177,16 @@
         b.type = 'button';
         b.dataset.mode = mode;
         b.textContent = LABELS[mode];
-        b.addEventListener('click', function () { apply(mode); });
+        b.addEventListener('click', function () { select(mode); });
         controls.appendChild(b);
     });
+
+    /* Shown only while the window is too narrow to honour a Margin preference. */
+    const hint = document.createElement('span');
+    hint.className = 'notes-toggle-hint';
+    hint.hidden = true;
+    hint.textContent = 'shown at end — window too narrow for a margin';
+    controls.appendChild(hint);
 
     const header = document.querySelector('.post-header');
     if (header) {
@@ -164,5 +201,5 @@
     } catch (_e) {
         saved = null;
     }
-    apply(MODES.indexOf(saved) === -1 ? 'margin' : saved);
+    select(MODES.indexOf(saved) === -1 ? 'margin' : saved);
 })();

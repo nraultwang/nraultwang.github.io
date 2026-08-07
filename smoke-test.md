@@ -114,12 +114,18 @@ Success / tip variant.
 
 ## Margin notes and hover tooltips
 
-Margin notes come in two flavours depending on screen width:
+A `†` marker always marks the annotated word. Where the note itself appears is
+controlled by the **Notes** toggle at the top of this page:
 
-- **≥1320px viewport** — the note floats into the right gutter, Tufte-style.
-- **&lt;1320px viewport** — the note is hidden; a small `†` marker appears. Hover or focus it to reveal the note as a popup tooltip.
+- **Margin** — the note floats into the right gutter, Tufte-style. Needs a
+  viewport wider than 1360px (the point at which the gutter is wide enough).
+  Narrower than that, there is no gutter to float into, so notes fall back to
+  **End** rather than hiding — the toggle says so when it happens.
+- **End** — all notes are collected into a numbered list at the foot of the
+  page. Click a marker to jump down, `↩` to jump back.
+- **Off** — notes are hidden and their markers dimmed.
 
-Try it here — hover the `†` symbol:
+Try it — resize the window, or use the toggle above:
 
 This sentence discusses signal detection theory.{% include marginnote.html text="The Neyman–Pearson lemma establishes that the likelihood ratio test is the most powerful test for simple hypotheses. It underpins the design of optimal detectors in radar and communications." %} Optimal detectors exploit the structure of the noise distribution.{% include marginnote.html text="Under AWGN, the optimal receiver is the matched filter — it maximizes output SNR by correlating the observation with the expected signal waveform." %}
 
@@ -157,7 +163,7 @@ $$
 
 This bound{% include sidenote.html num=3 text="The bound is tight: a matched filter <em>achieves</em> SNR = 2E/N₀, not merely approaches it. The proof follows from Cauchy-Schwarz applied to the cross-correlation integral." %} is tight and achieved by the matched filter. It depends only on signal energy $E_s$ and noise spectral density $N_0$, not the waveform shape.
 
-At ≥1320px, sidenotes ¹ ² ³ float into the right gutter. Below that width, hover the superscript to reveal the note as a popup tooltip.
+Sidenotes follow the same **Notes** toggle as margin notes: in the gutter above 1360px, collected at the foot of the page below that or on demand, or hidden entirely.
 
 ### HTML comments (invisible notes to yourself)
 
@@ -183,40 +189,15 @@ html_str = fig.to_html(full_html=False, include_plotlyjs='cdn')
 # paste html_str directly into your .md file
 ```
 
-**Option B — write JS inline.** Set `plotly: true` in the front matter and the layout
-loads Plotly once for the page; never add a `<script src="…plot.ly…">` tag in a post.
+**Option B — a widget.** Set `plotly: true` in the front matter, put the chart code
+in `assets/js/widgets/<name>.js`, and mount it with one line. The code is then
+covered by `npm run lint`, which inline `<script>` blocks in Markdown never are:
 
-<div id="demo-plot" style="width:100%; height:420px; margin:1.5em 0;"></div>
-<script>
-(function () {
-    var x = [];
-    for (var i = 0; i <= 200; i++) { x.push(i * 0.05); }
+```liquid
+{% raw %}{% include widget.html name="damped-sinusoid" height="460px" %}{% endraw %}
+```
 
-    function makeTrace(freq) {
-        return { x: x, y: x.map(function (t) { return Math.sin(2 * Math.PI * freq * t) * Math.exp(-0.3 * t); }),
-                 mode: 'lines', line: { color: '#0366d6', width: 2 }, name: 'freq=' + freq.toFixed(1) };
-    }
-
-    var steps = [];
-    for (var f = 0.5; f <= 3.0; f += 0.25) {
-        var ff = parseFloat(f.toFixed(2));
-        steps.push({
-            label: ff.toFixed(2),
-            method: 'update',
-            args: [{ y: [x.map(function (t) { return Math.sin(2 * Math.PI * ff * t) * Math.exp(-0.3 * t); })] },
-                   { title: { text: 'Damped sinusoid — frequency ' + ff.toFixed(2) + ' Hz' } }]
-        });
-    }
-
-    Plotly.newPlot('demo-plot', [makeTrace(1.0)], {
-        title: { text: 'Damped sinusoid — frequency 1.0 Hz' },
-        xaxis: { title: 'Time (s)' },
-        yaxis: { title: 'Amplitude' },
-        margin: { t: 50, l: 55, r: 20, b: 50 },
-        sliders: [{ pad: { t: 30 }, currentvalue: { prefix: 'Frequency: ', suffix: ' Hz' }, steps: steps }]
-    });
-})();
-</script>
+{% include widget.html name="damped-sinusoid" height="460px" %}
 
 Use the slider to sweep frequency. Plotly charts are fully interactive: zoom, pan, export PNG.
 
@@ -258,33 +239,16 @@ Put the `.mp4` in `assets/posts/YYYY-MM-DD-title/` alongside other post assets.
 
 ## Custom JS / canvas (escape hatch)
 
-Any raw `<script>` or `<canvas>` block drops in directly — Jekyll/kramdown passes HTML through untouched.
+Raw `<script>` and `<canvas>` still drop straight in — kramdown passes HTML through
+untouched — but prefer a widget so the code stays linted:
 
-<canvas id="wave-canvas" width="700" height="100"
-        style="width:100%; border-radius:4px; background:var(--bg-secondary); display:block;"></canvas>
-<script>
-(function () {
-    var canvas = document.getElementById('wave-canvas');
-    var ctx    = canvas.getContext('2d');
-    var t      = 0;
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = '#0366d6';
-        ctx.lineWidth   = 2;
-        ctx.beginPath();
-        for (var x = 0; x < canvas.width; x++) {
-            var y = canvas.height / 2 + 35 * Math.sin((x / canvas.width) * 4 * Math.PI + t);
-            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        t += 0.04;
-        requestAnimationFrame(draw);
-    }
-    draw();
-})();
-</script>
+```liquid
+{% raw %}{% include widget.html name="wave-canvas" height="100px" %}{% endraw %}
+```
 
-*An animated sine wave rendered on a `<canvas>` element with vanilla JS — no framework needed.*
+{% include widget.html name="wave-canvas" height="100px" %}
+
+*An animated sine wave on a `<canvas>`, vanilla JS, from `assets/js/widgets/wave-canvas.js`.*
 
 ---
 

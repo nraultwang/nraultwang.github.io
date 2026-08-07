@@ -91,6 +91,11 @@ check "toc.js loaded"                    'assets/js/toc\.js'
 check "notes.js loaded"                  'assets/js/notes\.js'
 check "figures.js loaded"                'assets/js/figures\.js'
 
+# Widgets: interactive code lives in assets/js/widgets/ (and is therefore linted)
+# rather than inline <script> in Markdown.
+check "widget mount point"               'data-widget="damped-sinusoid"'
+check "widget script loaded"             'assets/js/widgets/wave-canvas\.js'
+
 # Regressions we have already fixed once and do not want back. These are absence
 # checks, so they are written directly rather than through check().
 if grep -q 'highlight\.min\.js' <<<"$BODY"; then

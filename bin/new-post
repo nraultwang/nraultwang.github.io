@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#
+# new-post — scaffold a post and its asset folder together.
+#
+#   bin/new-post "Diffusion models from scratch"
+#   bin/new-post "Phased arrays" --math
+#   bin/new-post "Beam patterns" --math --plotly
+#
+# Creates:
+#   _posts/YYYY-MM-DD-slug.md          from _templates/post_body.md
+#   assets/posts/YYYY-MM-DD-slug/      matching folder, so figure includes can
+#                                      use bare filenames: src="fig1.png"
+#
+# No `layout:` line is written — _config.yml defaults supply it for _posts.
+
+set -euo pipefail
+
+if [[ $# -lt 1 || "$1" == -* ]]; then
+    echo 'usage: bin/new-post "Post Title" [--math] [--plotly]' >&2
+    exit 2
+fi
+
+title="$1"
+shift
+
+math=false
+plotly=false
+for flag in "$@"; do
+    case "$flag" in
+        --math)   math=true ;;
+        --plotly) plotly=true ;;
+        *) echo "unknown option: $flag" >&2; exit 2 ;;
+    esac
+done
+
+date="$(date +%F)"
+slug="$(printf '%s' "$title" \
+    | tr '[:upper:]' '[:lower:]' \
+    | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+
+if [[ -z "$slug" ]]; then
+    echo "could not derive a slug from: $title" >&2
+    exit 1
+fi
+
+name="${date}-${slug}"
+post="_posts/${name}.md"
+assets="assets/posts/${name}"
+
+if [[ -e "$post" ]]; then
+    echo "refusing to overwrite $post" >&2
+    exit 1
+fi
+
+template="_templates/post_body.md"
+if [[ ! -f "$template" ]]; then
+    echo "missing $template" >&2
+    exit 1
+fi
+
+mkdir -p "$assets"
+touch "$assets/.gitkeep"   # keep the empty folder in git
+
+{
+    printf -- '---\n'
+    printf 'title: "%s"\n' "${title//\"/\\\"}"
+    printf 'date: %s\n' "$date"
+    [[ "$math"   == true ]] && printf 'math: true\n'
+    [[ "$plotly" == true ]] && printf 'plotly: true\n'
+    printf -- '---\n\n'
+    cat "$template"
+} > "$post"
+
+echo "created $post"
+echo "        $assets/"
+echo
+echo "Media in that folder can be referenced by bare filename:"
+echo '        {% include figure.html src="fig1.png" caption="…" %}'
