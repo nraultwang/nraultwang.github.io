@@ -127,7 +127,11 @@ else
     pass=$((pass + 1))
 fi
 
-if grep -qE '[a-z]+@(berkeley\.edu|gmail\.com)' <<<"$BODY"; then
+# Keep every domain that has ever been the contact address here. Dropping the
+# old one when the address changes is how this check quietly stops guarding
+# anything: the page would still assemble a live mailto at runtime, and the
+# regex would no longer recognise it.
+if grep -qE '[a-z]+@(mit\.edu|berkeley\.edu|gmail\.com)' <<<"$BODY"; then
     printf '  \033[31mFAIL\033[0m  a raw email address is in the served HTML\n'
     fail=$((fail + 1))
 else
