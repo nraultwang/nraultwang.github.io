@@ -23,9 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No ruby-version here on purpose: the action's default already reads
+      # .ruby-version. It has no `ruby-version-file` input -- passing one is
+      # silently ignored with a warning, so the pin only appeared to be
+      # explicit. Keep .ruby-version as the single source of truth.
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version-file: .ruby-version
           bundler-cache: true
 
       - uses: actions/setup-node@v4
