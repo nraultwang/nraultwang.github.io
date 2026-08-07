@@ -46,6 +46,19 @@
      Full-bleed total extra width   = 2 × --breakout-full  = 240px.             */
   --breakout-wide:   60px;
   --breakout-full:  120px;
+
+  /* ── Semantic + elevation ────────────────────────────────────────────────
+     These were hardcoded at their call sites, so callout accents and the
+     "Copied!" state kept their light-mode colours in dark mode, and the modal
+     shadows were invisible against the dark background.                     */
+  --success: #2ea44f;
+  --warning: #d97706;
+  --danger:  #dc2626;
+
+  --shadow-overlay: rgba(0, 0, 0, 0.45);
+  --shadow-modal:   0 20px 56px rgba(0, 0, 0, 0.22);
+  --shadow-popup:   0 4px 16px rgba(0, 0, 0, 0.12);
+  --shadow-kbd:     0 1px 1px rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="dark"] {
@@ -59,6 +72,15 @@
   --link-color:   #58a6ff;
   --link-hover:   #79c0ff;
   --accent:       #58a6ff;
+
+  --success: #3fb950;
+  --warning: #d29922;
+  --danger:  #f85149;
+
+  --shadow-overlay: rgba(0, 0, 0, 0.7);
+  --shadow-modal:   0 20px 56px rgba(0, 0, 0, 0.6);
+  --shadow-popup:   0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-kbd:     0 1px 1px rgba(0, 0, 0, 0.4);
 }
 
 /* ============================================================
@@ -119,19 +141,6 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
   flex-shrink: 0;
   margin-left: auto; /* push search + dark-mode to the far right of the nav bar */
 }
-
-.cv-link {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-decoration: none;
-  padding: 4px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 5px;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-.cv-link:hover { color: var(--text-main); border-color: var(--text-muted); text-decoration: none; }
 
 .search-trigger {
   display: flex;
@@ -381,7 +390,7 @@ pre code { background: none; padding: 0; border: none; font-size: 1em; }
 }
 pre:hover .code-copy-btn { opacity: 1; }
 .code-copy-btn:hover { color: var(--text-main); border-color: var(--text-muted); }
-.code-copy-btn.copied { color: #2ea44f; border-color: #2ea44f; }
+.code-copy-btn.copied { color: var(--success); border-color: var(--success); }
 
 /* ============================================================
    Figures and images
@@ -451,37 +460,31 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   margin-bottom: 0.4em;
   color: var(--accent);
 }
-.callout.warning  { border-left-color: #d97706; }
-.callout.warning  .callout-title { color: #d97706; }
-.callout.danger   { border-left-color: #dc2626; }
-.callout.danger   .callout-title { color: #dc2626; }
-.callout.success  { border-left-color: #16a34a; }
-.callout.success  .callout-title { color: #16a34a; }
+.callout.warning  { border-left-color: var(--warning); }
+.callout.warning  .callout-title { color: var(--warning); }
+.callout.danger   { border-left-color: var(--danger); }
+.callout.danger   .callout-title { color: var(--danger); }
+.callout.success  { border-left-color: var(--success); }
+.callout.success  .callout-title { color: var(--success); }
 
 /* ============================================================
-   Margin notes (used via _includes/marginnote.html)
-   Two modes:
-   - .margin-note   → simple inline block-quote aside (border-left, indented)
-   - .marginnote    → Tufte-style: floats into right gutter at ≥1360px;
-                      appears as a hover popup below the † marker at ≤1360px.
+   Notes — margin notes and sidenotes (via _includes/marginnote.html and
+   _includes/sidenote.html)
+
+   Both float into the right gutter above bp-note-float. They were two
+   byte-identical rule sets differing only in margin-left; they are one rule now.
+   Display mode is controlled by assets/js/notes.js — see the "Note display
+   modes" section below.
    ============================================================ */
-.margin-note {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  border-left: 2px solid var(--border-color);
-  padding-left: 0.75em;
-  margin: 1em 0;
-}
+.marginnote-wrap,
+.sidenote-wrap { display: inline; }
 
-/* Wrapper is a transparent pass-through at ≥1360px */
-.marginnote-wrap { display: inline; }
-
-/* The † marker is always visible. It used to be hidden whenever the note itself
-   was in the gutter, on the theory that a visible note needs no reference — but
-   that left no way to tell WHICH word a note annotates, and made the marker
-   appear and vanish as the window resized. It is also the jump link in end mode. */
-.marginnote-marker {
+/* The reference marker. Always visible: it used to be hidden whenever the note
+   itself was in the gutter, on the theory that a visible note needs no
+   reference — but that left no way to tell WHICH word a note annotates, made the
+   marker appear and vanish on resize, and it is the jump link in end mode. */
+.marginnote-marker,
+.sidenote-ref {
   display: inline-block;
   color: var(--link-color);
   font-size: 0.72em;
@@ -492,24 +495,30 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   cursor: default;
   user-select: none;
 }
+.sidenote-ref { font-size: 0.65em; margin-left: 1px; }
 
-/* Tufte-style floating margin note — appears in right gutter at ≥1360px.
-   margin-right pulls the note out of the flow by (--note-width + --note-gap).
-   Right gutter at 1360px = (1360 − 1000) / 2 = 180px = note-width + note-gap, so it fits exactly.
-   (The 1360px breakpoint is derived from these variables — see the Responsive section.) */
-.marginnote {
+/* Tufte-style float into the right gutter.
+   margin-right pulls the note out of flow by (--note-width + --note-gap).
+   Right gutter at 1360px = (1360 − 1000) / 2 = 180px = note-width + note-gap,
+   so it fits exactly. (bp-note-float is derived from these variables — see the
+   Responsive section.) */
+.marginnote,
+.sidenote {
   float: right;
   clear: right;
-  margin-right: calc(-1 * (var(--note-width) + var(--note-gap)));
-  margin-left: 14px;
   width: var(--note-width);
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  margin-top: 0.2em;
-  margin-bottom: 1em;
+  margin: 0.2em calc(-1 * (var(--note-width) + var(--note-gap))) 1em 14px;
   padding-left: 0.6em;
   border-left: 2px solid var(--border-color);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.sidenote .sidenote-ref {
+  float: left;
+  margin: 0 4px 0 0;
+  font-size: 0.75em;
+  vertical-align: baseline;
 }
 
 /* ============================================================
@@ -760,7 +769,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   display: none;
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: var(--shadow-overlay);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 9999;
@@ -777,7 +786,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   width: 100%;
   max-width: 600px;
   margin: 0 20px;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -837,7 +846,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   padding: 1px 5px;
   font-size: 0.72rem;
   font-weight: 600;
-  box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow-kbd);
 }
 
 /* Keyboard-selected search result (↑/↓). The modal footer has always
@@ -868,47 +877,6 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 .breadcrumbs a:hover { color: var(--link-color); text-decoration: none; }
 .breadcrumb-sep { color: var(--border-color); font-size: 0.9em; }
 .breadcrumbs [aria-current="page"] { color: var(--text-light); }
-
-/* ============================================================
-   Sidenotes — numbered margin citations (via _includes/sidenote.html)
-   Like marginnote but with a superscript counter instead of the † marker.
-   Floats right at ≥1360px; appears as hover popup below that breakpoint.
-   ============================================================ */
-
-/* Sidenote wrapper — transparent at ≥1360px */
-.sidenote-wrap { display: inline; }
-
-.sidenote-ref {
-  font-size: 0.65em;
-  vertical-align: super;
-  line-height: 0;
-  color: var(--link-color);
-  font-weight: 600;
-  margin-left: 1px;
-  cursor: default;
-}
-
-.sidenote {
-  float: right;
-  clear: right;
-  margin-right: calc(-1 * (var(--note-width) + var(--note-gap)));
-  margin-left: 12px;
-  width: var(--note-width);
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  margin-top: 0.2em;
-  margin-bottom: 1em;
-  padding-left: 0.6em;
-  border-left: 2px solid var(--border-color);
-}
-.sidenote .sidenote-ref {
-  float: left;
-  margin-right: 4px;
-  margin-left: 0;
-  font-size: 0.75em;
-  color: var(--link-color);
-}
 
 /* ============================================================
    Note display modes (assets/js/notes.js sets data-notes on <html>)
@@ -1046,16 +1014,23 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 
 /* bp-note-float — see derivation table above */
 @media (max-width: 1360px) {
-  /* — Marginnote: show the † trigger, display note as popup on hover — */
-  .marginnote-wrap {
+  /* No-JS fallback only. With JS, assets/js/notes.js switches to "end" mode
+     below this width instead of hiding notes behind a hover — see the comment
+     at the top of that file. These rules keep the notes reachable when JS is
+     unavailable. Marginnote and sidenote shared one popup shape already; this
+     is the single copy. */
+  .marginnote-wrap,
+  .sidenote-wrap {
     display: inline-block;
     position: relative;
     vertical-align: baseline;
   }
   .marginnote-marker { cursor: help; }
-  .marginnote {
+  .marginnote,
+  .sidenote {
     display: none;
-    float: none; clear: none;
+    float: none;
+    clear: none;
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
@@ -1066,42 +1041,16 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
     background-color: var(--bg-main);
     border: 1px solid var(--border-color);
     border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--shadow-popup);
     font-size: 0.82rem;
     color: var(--text-muted);
     line-height: 1.55;
     z-index: 500;
     white-space: normal;
   }
+  .sidenote .sidenote-ref { float: none; margin: 0 4px 0 0; }
   .marginnote-wrap:hover .marginnote,
-  .marginnote-wrap:focus-within .marginnote { display: block; }
-
-  /* — Sidenote: display as popup on hover of the superscript ref — */
-  .sidenote-wrap {
-    display: inline-block;
-    position: relative;
-    vertical-align: baseline;
-  }
-  .sidenote {
-    display: none;
-    float: none; clear: none;
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: calc(100% + 6px);
-    width: var(--note-popup-width);
-    margin: 0;
-    padding: 10px 14px;
-    background-color: var(--bg-main);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    line-height: 1.55;
-    z-index: 500;
-  }
-  .sidenote .sidenote-ref { float: none; margin-right: 4px; margin-left: 0; }
+  .marginnote-wrap:focus-within .marginnote,
   .sidenote-wrap:hover .sidenote,
   .sidenote-wrap:focus-within .sidenote { display: block; }
 
@@ -1138,7 +1087,6 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   .search-trigger .search-text { display: none; }
   .search-trigger .search-kbd  { display: none; }
   .search-trigger { padding: 4px 10px; }
-  .cv-link { display: none; }
 
   .profile-section { flex-direction: column; gap: 16px; }
   .post-list-date  { display: none; }

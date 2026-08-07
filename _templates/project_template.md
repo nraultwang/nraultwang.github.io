@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Your Project Title"
-category: projects
+section: projects
 toc: true
 ---
 

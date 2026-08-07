@@ -270,8 +270,13 @@ Reference with `{% raw %}/assets/posts/2026-05-23-interactive-demo/fig1.png{% en
 
 ## Adding a new post
 
-1. Copy `_templates/post_template.md` → `_posts/YYYY-MM-DD-your-title.md`
-2. Fill in the front matter (title, date)
-3. Write in Markdown, use the snippets above for figures/math/interactives
-4. `bundle exec jekyll serve` to preview locally
-5. Commit and push — GitHub Pages builds automatically
+1. `bin/new-post "Your Title"` — add `--math` and/or `--plotly` if needed. It
+   creates the post *and* `assets/posts/<same-name>/` together.
+2. Drop media in that folder and reference it by bare filename:
+   `{% raw %}{% include figure.html src="fig1.png" caption="…" %}{% endraw %}`
+3. Write in Markdown, using the components above.
+4. `npm run serve` to preview; `npm run check` before pushing.
+5. Commit and push — CI lints, builds, link-checks and smoke-tests, then deploys.
+
+Coming from Notion? Export the page as *Markdown & CSV*, then
+`bin/import-notion ~/Downloads/Export-abc.zip` and review the result.

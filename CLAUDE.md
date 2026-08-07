@@ -1,202 +1,271 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) working in this repository.
 
 ## Commands
 
 ```bash
-bundle install              # install Ruby gems (first time / after Gemfile changes)
-bundle exec jekyll serve    # serve at http://localhost:4000 with live reload
-bundle exec jekyll build    # build into _site/ without serving
-npm install                 # install ESLint (JS linting only; not needed for build)
-npm run lint                # ESLint check on assets/js/
+bundle install         # Ruby gems (first run / after Gemfile changes)
+npm install            # JS tooling (ESLint, stylelint)
+
+npm run serve          # dev server at http://localhost:4000, livereload
+npm run build          # build into _site/ (--strict_front_matter)
+
+npm run check          # THE gate: lint + build + html-proofer + smoke test
+npm run lint           # ESLint over assets/js/ + stylelint over assets/css/
+npm run test:html      # html-proofer: internal links, images, heading anchors
+npm run test:smoke     # bin/smoke-test against ./_site
+npm run test:links     # external links (slow, flaky — not part of `check`)
+
+bin/new-post "Title" [--math] [--plotly]   # scaffold post + asset folder
+bin/import-notion export.zip [--date …]    # Notion export → post
+bin/smoke-test [./_site | http://localhost:4000 | https://nraultwang.github.io]
 ```
 
-GitHub Pages builds Jekyll automatically on push to `main` — no CI/CD needed.
+Run `npm run check` before pushing. CI runs the same thing.
+
+**If `bundle` fails with a bundler LoadError:** `Gemfile.lock`'s `BUNDLED WITH`
+must name a bundler that is actually installed as a real gem (not just a default
+gem). `gem install bundler`, then align the lock.
+
+## Deployment
+
+GitHub Actions builds and deploys (`.github/workflows/pages.yml`): lint → build →
+html-proofer → smoke test → deploy, then a non-blocking smoke test against the
+live URL. A red check means no deploy.
+
+This requires GitHub Pages to be set to **`build_type: workflow`**, not the
+legacy Jekyll builder. The legacy builder only allows whitelisted plugins and
+**`jekyll-toc` is not among them**, so on legacy the `toc_only` filter is unknown
+and the build breaks. Verify with:
+
+```bash
+gh api repos/nraultwang/nraultwang.github.io/pages --jq .build_type   # → "workflow"
+```
 
 ## Architecture
 
-**Jekyll static site.** The build pipeline converts Markdown + Liquid templates → pure HTML in `_site/`. No custom plugins — stays compatible with GitHub Pages' native Jekyll build.
+Jekyll static site: Markdown + Liquid → HTML in `_site/`. Plugins are allowed
+because Actions does the build.
 
 ### Layout
 
-Two-column grid with a sticky left nav and a centered reading column. The right gutter is free for floating sidenotes and margin notes at wide viewports.
+Two-column grid: sticky left nav, centered reading column. The right gutter holds
+floating notes at wide viewports.
 
 ```
 top-header (sticky, full-width)
-  site-title   [mobile nav links — hidden on desktop]   → CV ↗ | search | dark mode
+  site-title   [mobile nav — hidden on desktop]   → search | dark mode
 
-layout-wrapper (CSS grid: [1fr] [--sidebar-width] [--sidebar-gap] [--content-width] [1fr])
-  aside.sidebar-left (sticky) ← site nav + "§" ToC; hidden ≤bp-sidebar-hide
-    Home / Blog / Projects / Research
-    §
-    Section A          ← auto-injected by JS when page has h2 headings
-    ...
+layout-wrapper (grid: [1fr] [--sidebar-width] [--sidebar-gap] [--content-width] [1fr])
+  aside.sidebar-left (sticky) ← hidden ≤bp-sidebar-hide
+    Home
+    Blog                    ← active section
+      In this post          ← the page's own h2/h3s, nested INSIDE the
+        Section A              active nav item (not below the whole nav)
+        Section B
+    Projects
+    Research
 
   main.main-content
     breadcrumbs
-    {{ content }}        ← sidenotes/marginnotes float right at ≥1360px (bp-note-float)
+    {{ content }}        ← notes float right at ≥bp-note-float
     footer
 ```
 
+### Navigation — single source of truth
+
+`_data/nav.yml` defines the sections. `_includes/nav.html` renders it for both
+the sidebar (`variant="sidebar"`) and the mobile header (`variant="header"`);
+`_includes/breadcrumbs.html` derives the trail from the same data.
+
+**To add a nav section, edit `_data/nav.yml` and nothing else.**
+
+Active state is one key: `page.section`, matched against a nav entry's `id`. Set
+it in front matter, or via `defaults:` in `_config.yml` (posts → `blog`,
+`proj*_web` → `projects`). Do not reintroduce `page.category` / `page.layout` /
+URL-string tests — that is what drifted before.
+
+### Table of contents
+
+Built at build time by `jekyll-toc` (`content | toc_only` in `default.html`),
+gated on `page.toc`. Anchors come from kramdown, which generates unique IDs.
+
+Hand-written HTML pages need explicit `id=` on their headings —
+`jekyll-toc`'s `inject_anchors` does not write `id` attributes. `research.html`,
+`projects.html` and `index.html` carry them. html-proofer's internal-hash check
+catches any that are missed.
+
+`assets/js/toc.js` only does scroll-spy.
+
+### Notes (sidenotes / margin notes)
+
+`assets/js/notes.js` provides a reader toggle: **Margin | End | Off**, persisted
+in localStorage.
+
+Margin mode degrades to End below `bp-note-float`, because there is no gutter to
+float into. It does **not** fall back to hover popups — that hid content from
+touch users and looked like the notes had vanished. The popup CSS survives only
+as the no-JS fallback.
+
+The `†` / superscript marker is always visible: it identifies which word a note
+annotates and is the jump link in End mode.
+
 ### CSS design tokens
 
-All layout geometry lives in `:root` in `style.css`. **Change values there, not at call sites.**
-
-**Typography & chrome**
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `--font-body` | Inter | Body + UI font stack |
-| `--font-mono` | Fira Code | Code font |
-| `--nav-height` | 56px | Sticky top-nav height |
-| `--content-pad` | 40px (20px mobile) | Horizontal padding inside `.main-content` |
-
-**Grid layout** (fixed cols: sidebar-width + sidebar-gap + content-width)
+All in `:root` in `style.css`. **Change values there, never at call sites.**
+`[data-theme="dark"]` overrides every colour token, including `--success`,
+`--warning`, `--danger` and the `--shadow-*` family. There should be zero
+hardcoded colours outside `:root`; stylelint will not catch a new one, so don't
+add one.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `--content-width` | 760px | Reading column width |
-| `--sidebar-width` | 160px | Left nav sidebar width |
-| `--sidebar-gap` | 80px | Gap between sidebar right edge and content |
-
-**Floating annotations** (sidenotes, marginnotes)
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `--note-width` | 160px | Width of a floating note in the right gutter |
-| `--note-gap` | 20px | Space between content right edge and note left edge |
-| `--note-popup-width` | 240px | Width of the hover-tooltip popup (narrow viewports) |
-
-`margin-right` on floating notes = `calc(-1 * (--note-width + --note-gap))` — pulls the note out of flow. Note reach = 160 + 20 = 180px of right gutter required.
-
-**Figure breakouts**
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `--breakout-wide` | 60px | Extra width per side for `figure.wide` |
-| `--breakout-full` | 120px | Extra width per side for `figure.full-bleed` |
-
-**Colors** — all in `[data-theme="dark"]` overrides; never hardcode colors outside `:root`.
+| `--content-width` | 760px | Reading column |
+| `--sidebar-width` | 160px | Left nav |
+| `--sidebar-gap` | 80px | Sidebar → content gap |
+| `--content-pad` | 40px (20px mobile) | Padding inside `.main-content` |
+| `--nav-height` | 56px | Sticky top nav |
+| `--note-width` | 160px | Floating note width |
+| `--note-gap` | 20px | Content edge → note gap |
+| `--note-popup-width` | 240px | No-JS hover popup width |
+| `--breakout-wide` / `--breakout-full` | 60px / 120px | Figure breakout per side |
 
 ### Responsive breakpoints
 
-CSS custom properties **cannot be used inside `@media` conditions** (a CSS spec rule, not a browser bug — all browsers reject it identically). Breakpoints are therefore hardcoded, but each is derived from the variables above. The derivation table lives in `style.css` just before the `@media` blocks:
+CSS custom properties cannot be used inside `@media` conditions (a spec rule, not
+a browser bug), so breakpoints are hardcoded but derived from the variables
+above. The derivation table lives in `style.css` just before the `@media` blocks.
 
 | Name | Value | Formula |
 |---|---|---|
 | `bp-note-float` | 1360px | fixed-cols + 2 × (note-width + note-gap) = 1000 + 360 |
-| `bp-sidebar-hide` | 1040px | fixed-cols + 40px buffer = 1000 + 40 |
+| `bp-sidebar-hide` | 1040px | fixed-cols + 40 |
 | `bp-mobile` | 720px | tighten chrome |
 | `bp-xs` | 480px | scale type, stack cards |
 
-**If you change a grid variable, recalculate and update the `@media` breakpoints using the formulas above.**
+**Changing a grid variable means recomputing these** — and `bp-note-float` is
+also hardcoded in `assets/js/notes.js`. Keep them in step.
 
 ### Key files
 
 | File | Role |
 |---|---|
-| `_layouts/default.html` | Master template: head, nav, layout, search modal, dark mode, ToC JS, all CDN scripts |
-| `_layouts/post.html` | Thin wrapper for `_posts/` entries (inherits default.html) |
-| `assets/css/style.css` | All styling — CSS variables, typography, layout, components, dark mode, responsive |
-| `assets/js/figures.js` | Code-copy buttons injected into `<pre>` blocks |
-| `_config.yml` | Jekyll config: title, description, URL, `cv_url`, kramdown/MathJax |
-| `search.json` | Jekyll template → JSON array; indexes posts + 4 main pages only (excludes proj*_web) |
-| `index.html` | Home page (lean: identity + trajectory + 3 highlights) |
-| `blog.html` | Blog feed (reverse-chron list) |
-| `projects.html` | Class/hobby projects (CS180, EECS151 CPU) — visual cards with thumbnails |
-| `research.html` | Active research: projects, pubs, education |
+| `_config.yml` | Config, plugins, `defaults:`, toc settings, `smoke_test_path` |
+| `_data/nav.yml` | Nav single source of truth |
+| `_layouts/default.html` | Master template (166 lines; only 2 inline scripts, both required) |
+| `_layouts/post.html` | Thin wrapper for `_posts/` |
+| `_includes/nav.html` | Nav for sidebar + header |
+| `_includes/breadcrumbs.html` | Breadcrumbs from `nav.yml` |
+| `_includes/asset_path.html` | Resolves bare filenames to the post's asset folder |
+| `_includes/widget.html` | Mounts `assets/js/widgets/<name>.js` |
+| `assets/css/style.css` | All styling |
+| `assets/css/rouge.css` | **Generated** syntax highlighting — see below |
+| `assets/js/{toc,notes,theme,search,email,figures}.js` | Site JS, all linted |
+| `assets/js/widgets/` | Per-post interactive code, linted |
+| `bin/{new-post,import-notion,smoke-test}` | Authoring + verification |
+| `smoke-test.md` | Unlisted components page at `/smoke-test/` |
+| `search.json` | Search index: posts + the 4 main pages |
 
-### CSS design tokens (in `style.css :root`)
+### Syntax highlighting
 
-| Variable | Purpose |
+Rouge, at **build time** — code renders with JavaScript disabled. There is no
+client-side highlighter; do not add one. Regenerate the stylesheet with:
+
+```bash
+bundle exec rougify style github.light --scope .highlight
+bundle exec rougify style github.dark  --scope '[data-theme="dark"] .highlight'
+```
+
+### Third-party (CDN)
+
+| Tool | Loaded |
 |---|---|
-| `--content-width` | Max width of reading column (760px) |
-| `--content-pad` | Horizontal padding inside main-content (40px; 20px on mobile) |
-| `--nav-height` | Sticky nav height (56px) |
-| `--font-body` | Body + UI font (Inter) |
-| `--font-mono` | Code font (Fira Code) |
+| MathJax 3.2.2 | Only when a page sets `math: true` |
+| Plotly 2.32.0 | Only when a page sets `plotly: true` — once, from the layout |
+| Fuse.js 6.6.2 | Deferred; the index is fetched on first search |
+| Google Fonts | Every page |
 
-All color tokens (`--text-main`, `--bg-main`, `--link-color`, etc.) switch automatically via `[data-theme="dark"]`.
-
-### Third-party integrations (CDN, no npm)
-
-| Tool | Version | Where |
-|---|---|---|
-| MathJax 3 | latest | `_layouts/default.html` `<head>` — `$...$` inline, `$$...$$` display |
-| Highlight.js | 11.8 | CDN CSS + JS in `<head>` |
-| Fuse.js | 6.6.2 | CDN script; search index built from `search.json` |
-| Plotly | 2.32.0 | Loaded on-demand (CDN) in posts that use it |
+Never add a `<script src="…plot.ly…">` to a post; set `plotly: true` instead.
 
 ## Component library (`_includes/`)
 
-Every include is a one-liner in Markdown posts:
-
 ```liquid
-{% include figure.html src="/path/to/img.png" caption="Caption." wide=true %}
+{% include figure.html src="fig1.png" caption="Caption." wide=true %}
+{% include video.html src="demo.mp4" caption="Caption." %}
 {% include callout.html title="Note" body=_body type="warning" %}
-{% include marginnote.html text="Appears in right gutter on wide screens." %}
-{% include sidenote.html num=1 text="Numbered citation; HTML allowed in text." %}
-{% include video.html src="/path/to/demo.mp4" caption="Caption." %}
-{% include plotly.html div_id="my-chart" height="420px" %}
+{% include marginnote.html text="Floats into the right gutter." %}
+{% include sidenote.html num=1 text="Numbered citation; HTML allowed." %}
+{% include widget.html name="damped-sinusoid" height="460px" %}
 ```
 
-See `_templates/post_template.md` for the full snippet cheat-sheet (copy-paste examples for every component, math, code, and raw JS).
+`src` may be a bare filename — `asset_path.html` resolves it against the post's
+own folder (`assets/posts/<post-filename>/`). Absolute paths and URLs pass
+through unchanged.
 
-### Margin notes and sidenotes
+Figure widths: default, `wide=true`, `full_bleed=true`.
 
-Floating margin notes (`{% include marginnote.html text="..." %}`) and numbered sidenotes (`{% include sidenote.html num=1 text="..." %}`) appear in the right gutter at ≥`bp-note-float` (1360px). Below that they become hover-popup tooltips — the `†` / superscript is the trigger. There is no right sidebar or `has-toc` variant — the right `1fr` gutter is always free for annotations.
+The live reference for every component is `/smoke-test/`.
 
-### Figure width options
+## Adding content
 
-```html
-<figure>            <!-- normal inline figure -->
-<figure class="wide">       <!-- breaks outside content padding both sides -->
-<figure class="full-bleed"> <!-- even wider -->
-```
+**New post:** `bin/new-post "Title" [--math] [--plotly]`. Creates the Markdown
+file and its asset folder. No `layout:` line — `defaults:` supplies it.
 
-Or via the include: `wide=true` / `full_bleed=true`.
+**From Notion:** export as *Markdown & CSV*, then `bin/import-notion export.zip`.
+It strips Notion's hash suffixes, copies assets, rewrites images as includes, and
+escapes literal `{{` / `{%` (which otherwise break the build). Review the output.
 
-## Adding new content
+**Interactive content:** put the code in `assets/js/widgets/<name>.js` and mount
+it with `widget.html`. Do not write inline `<script>` in Markdown — ESLint only
+sees `assets/js/`.
 
-### New post
+**New nav section:** add an entry to `_data/nav.yml`.
 
-1. Copy `_templates/post_template.md` → `_posts/YYYY-MM-DD-title.md`
-2. Fill front matter (title, date). The left sidebar automatically shows an "On this page" section when the post has h2 headings — no extra front matter needed.
-3. Write Markdown; use includes for figures/math/charts
-4. Put media in `assets/posts/YYYY-MM-DD-title/`
+## The unlisted smoke-test page
 
-### New project page
+`smoke-test.md` renders every component at `/smoke-test/` — same URL locally and
+in production. It is a **page, not a post**, which is what keeps it out of the
+blog listing, `search.json`, `sitemap.xml` and `feed.xml` with no filtering code.
+(`jekyll-feed` has no per-post exclude, so a `hidden:` flag on a post would still
+leak into RSS.) `bin/smoke-test` asserts ~32 markers against it.
 
-1. Copy `_templates/project_template.md`, rename, set `category: research`
-2. Link from `research.html` under the relevant section
+When you add a component, add it to `smoke-test.md` and add a check to
+`bin/smoke-test`.
 
-### New nav page
+## Legacy project write-ups
 
-Pages at the root render at `/<filename>` URLs. The nav links in `_layouts/default.html` (`header-nav`) must be updated manually (there are only three: Home, Writing, Research).
+`proj*_web/` and `final_proj_web/` are Notion-exported CS180 write-ups, **linked
+externally from the CS180 class site**. Never rename, move, or delete them or
+their internal filenames.
 
-## Image optimization recipe
+They carry front matter, so they are rendered Jekyll pages, not static
+passthrough. `_config.yml` scopes `render_with_liquid: false` to them —
+`final_proj_web/index.html` contains `\hat{{C}}` in MathML, which Liquid parsed
+as a tag and ate on every build. It also sets `toc: false` (they are 130–350 KB
+documents) and `section: projects`.
 
-For new per-post images: keep originals ≤2048px long edge. For legacy CS180 images (`proj*_web/`):
+Image recompression, **in place only**:
 
 ```bash
-# Downscale JPEG in place
 sips -Z 2048 -s format jpeg -s formatOptions 85 path/to/image.jpg
-
-# Downscale PNG in place (stays PNG, just smaller)
 sips -Z 2048 path/to/image.png
-
-# Convert GIF → MP4 (then swap <img> for <video> in HTML)
 ffmpeg -i animation.gif -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" \
        -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4
 ```
 
-**Critical:** never rename, move, or delete `proj*_web/` folders or their internal filenames — these URLs are externally linked (e.g., CS180 class site → `proj2_web/`).
-
 ## Linting
 
-ESLint is configured in `eslint.config.js` for `assets/js/*.js`.
-Run `npm run lint` after editing `assets/js/figures.js` or any new JS file added there.
-Inline `<script>` blocks in Liquid templates are not linted — follow the same style conventions manually (single quotes, semicolons, `const`/`let`, 4-space indent).
+ESLint (`eslint.config.js`) covers `assets/js/**`, including `widgets/`.
+Stylelint (`.stylelintrc.json`) runs a deliberately narrow rule set — typos and
+dead code only. `stylelint-config-standard` produces dozens of
+`no-descending-specificity` complaints on this hand-written CSS, which trains you
+to ignore the tool; don't adopt it.
 
-**TypeScript:** not set up. The JS in this project is minimal enough that JSDoc annotations + ESLint cover correctness. If you write complex standalone interactive widgets (D3, WebGL, custom physics), consider compiling them separately with esbuild and committing the output to `assets/js/` — but don't add a compile step to the main site build.
+The two remaining inline `<script>` blocks in `default.html` are not linted and
+must stay inline: the pre-paint theme init (a deferred file cannot prevent a
+flash of light theme) and the MathJax config (must precede the MathJax load).
+
+**TypeScript:** not set up, and not worth it at this size. For a genuinely
+complex widget, compile separately with esbuild and commit the output to
+`assets/js/widgets/` — do not add a compile step to the site build.
