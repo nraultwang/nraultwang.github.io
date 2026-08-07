@@ -75,10 +75,35 @@
         }
         marker.id = 'noteref-' + n;
         marker.setAttribute('data-note', String(n));
-        marker.addEventListener('click', function () {
-            if (root.getAttribute('data-notes') === 'end') {
-                note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        marker.tabIndex = 0;
+
+        /* Preview only makes sense when the note is not already beside the text:
+           in margin mode it is in the gutter, and off means off. */
+        function previewable() {
+            return root.getAttribute('data-notes') === 'end';
+        }
+
+        marker.addEventListener('mouseenter', function () {
+            if (previewable()) {
+                showPopup(marker, note);
             }
+        });
+        marker.addEventListener('focus', function () {
+            if (previewable()) {
+                showPopup(marker, note);
+            }
+        });
+        marker.addEventListener('mouseleave', hidePopup);
+        marker.addEventListener('blur', hidePopup);
+
+        marker.addEventListener('click', function () {
+            if (!previewable()) {
+                return;
+            }
+            /* Return the note to the list before scrolling to it — while the
+               popup is open the note lives inside the popup, not the page. */
+            hidePopup();
+            note.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
     });
 
@@ -108,6 +133,52 @@
         aside.hidden = true;
     }
 
+    /* ── Hover/focus preview ──────────────────────────────────────────────
+       While a note sits at the foot of the page, hovering its marker shows it
+       in place. CSS alone cannot do this: in end mode the note has been
+       reparented into the endnotes list, so `.marginnote-wrap:hover .marginnote`
+       matches nothing. One shared popup is borrowed by whichever marker is
+       active, so the note is never duplicated in the DOM. */
+    const popup = document.createElement('div');
+    popup.className = 'note-popup';
+    popup.hidden = true;
+    document.body.appendChild(popup);
+
+    let popupOwner = null;
+
+    function hidePopup() {
+        if (!popupOwner) {
+            return;
+        }
+        /* Put the note back where it was before it was borrowed. */
+        popupOwner.slot.parent.insertBefore(popupOwner.note, popupOwner.slot.next);
+        popupOwner = null;
+        popup.hidden = true;
+    }
+
+    function showPopup(marker, note) {
+        hidePopup();
+        popupOwner = {
+            note: note,
+            slot: { parent: note.parentNode, next: note.nextSibling },
+        };
+        popup.appendChild(note);
+        popup.hidden = false;
+
+        /* Position under the marker, clamped into the viewport. */
+        const m = marker.getBoundingClientRect();
+        const p = popup.getBoundingClientRect();
+        const margin = 12;
+        let left = m.left + (m.width / 2) - (p.width / 2);
+        left = Math.max(margin, Math.min(left, window.innerWidth - p.width - margin));
+        let top = m.bottom + 6;
+        if (top + p.height > window.innerHeight - margin) {
+            top = Math.max(margin, m.top - p.height - 6);
+        }
+        popup.style.left = left + 'px';
+        popup.style.top = top + 'px';
+    }
+
     /* Keep this breakpoint in step with bp-note-float in assets/css/style.css. */
     const hasGutter = window.matchMedia('(min-width: 1361px)');
 
@@ -123,6 +194,8 @@
         if (mode === current) {
             return;
         }
+        /* A borrowed note must go home before anything else moves it. */
+        hidePopup();
         /* Always restore first, so every transition starts from a known state. */
         if (current === 'end') {
             toMargin();

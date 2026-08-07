@@ -978,8 +978,25 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 /* Markers act as jump links rather than hover triggers. */
 [data-notes="end"] .marginnote-marker,
 [data-notes="end"] .sidenote-ref { cursor: pointer; }
-[data-notes="end"] .marginnote-wrap:hover .marginnote,
-[data-notes="end"] .sidenote-wrap:hover .sidenote { display: inline; }
+/* Hover/focus preview, shown while a note lives at the foot of the page rather
+   than beside the text. Driven by assets/js/notes.js, which reparents the note
+   into a single shared popup — a CSS descendant selector cannot do this, because
+   in end mode the note is no longer inside .marginnote-wrap. */
+.note-popup {
+  position: fixed;
+  z-index: 900;
+  width: var(--note-popup-width);
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: var(--shadow-popup);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.note-popup[hidden] { display: none; }
 
 /* ============================================================
    Responsive
