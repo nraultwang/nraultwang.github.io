@@ -1,29 +1,26 @@
-/* notes.js — reader control for sidenotes and margin notes.
+/* notes.js — places sidenotes and margin notes, and previews them on hover.
  *
- * Three preferences, persisted in localStorage:
- *   margin  notes float into the right gutter
- *   end     notes are collected into a numbered "Notes" list at the end of the
- *           post, with links both ways
- *   off     notes are hidden and their markers dimmed
+ * Two modes, chosen by the viewport rather than by the reader:
+ *   margin  the note floats into the right gutter, Tufte-style
+ *   end     the notes are collected into a numbered "Notes" list at the foot of
+ *           the page, with links both ways
  *
- * Preference vs. effective mode. There is only a right gutter to float into
- * above the note-float breakpoint. Below it the notes used to become hover-only
- * popups, which meant the text was unreachable by touch and simply looked like
- * it had vanished when you narrowed the window. So "margin" degrades to "end"
- * whenever the gutter is gone: the preference is remembered and restored when
- * there is room again, but content is never hidden behind a hover.
+ * There is only a gutter to float into above the note-float breakpoint, so
+ * margin is used whenever there is room and end whenever there is not, live on
+ * resize. Notes are never hidden behind a hover: that made them unreachable by
+ * touch and looked like they had simply vanished when you narrowed the window.
  *
- * Only "end" moves DOM nodes; the others are CSS driven by data-notes on <html>.
+ * This used to be a Margin | End | Off toggle persisted in localStorage. The
+ * control is gone — the right answer is fully determined by the viewport, so
+ * asking the reader was a decision they had no basis to make.
+ *
+ * Only "end" moves DOM nodes; the rest is CSS driven by data-notes on <html>.
  * Each note's original position is recorded up front so margin mode restores it
  * exactly.
  */
 
 (function () {
     'use strict';
-
-    const STORAGE_KEY = 'notes-mode';
-    const MODES = ['margin', 'end', 'off'];
-    const LABELS = { margin: 'Margin', end: 'End', off: 'Off' };
 
     const root = document.documentElement;
     const post = document.querySelector('.post-content') || document.getElementById('main-content');
@@ -77,8 +74,8 @@
         marker.setAttribute('data-note', String(n));
         marker.tabIndex = 0;
 
-        /* Preview only makes sense when the note is not already beside the text:
-           in margin mode it is in the gutter, and off means off. */
+        /* Preview only makes sense when the note is not already beside the
+           text; in margin mode it is right there in the gutter. */
         function previewable() {
             return root.getAttribute('data-notes') === 'end';
         }
@@ -88,8 +85,11 @@
                 showPopup(marker, note);
             }
         });
+        /* :focus-visible, not plain focus. Landing on #noteref-N from a shared
+           link also focuses the marker, and that should not fire a preview —
+           only a reader who tabbed here wants one. */
         marker.addEventListener('focus', function () {
-            if (previewable()) {
+            if (previewable() && marker.matches(':focus-visible')) {
                 showPopup(marker, note);
             }
         });
@@ -106,7 +106,11 @@
             /* Return the note to the list before scrolling to it — while the
                popup is open the note lives inside the popup, not the page. */
             hidePopup();
-            note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            /* 'instant', not the default 'auto': auto defers to CSS
+               scroll-behavior, so a stylesheet could silently reintroduce the
+               animation. This matches the ↩ back-link, which is a plain anchor
+               and has always jumped. */
+            note.scrollIntoView({ behavior: 'instant', block: 'center' });
         });
     });
 
@@ -121,6 +125,21 @@
             back.href = '#noteref-' + (i + 1);
             back.textContent = '↩';
             back.setAttribute('aria-label', 'Back to reference ' + (i + 1));
+
+            /* Scroll rather than let the browser follow the fragment. Native
+               fragment navigation FOCUSES the target, and the marker is
+               focusable (tabIndex 0) with a focus handler that opens the
+               preview — so "return to the text" was popping a note open on
+               arrival, on top of the paragraph you were trying to read.
+               The href stays real, so middle-click and no-JS still work. */
+            back.addEventListener('click', function (e) {
+                e.preventDefault();
+                hidePopup();
+                const marker = document.getElementById('noteref-' + (i + 1));
+                if (marker) {
+                    marker.scrollIntoView({ behavior: 'instant', block: 'center' });
+                }
+            });
             item.appendChild(back);
 
             list.appendChild(item);
@@ -208,12 +227,12 @@
     /* Keep this breakpoint in step with bp-note-float in assets/css/style.css. */
     const hasGutter = window.matchMedia('(min-width: 1361px)');
 
-    let preference = 'margin';
     let current = null;
 
-    /* What we can actually render, given the viewport. */
-    function effective(pref) {
-        return (pref === 'margin' && !hasGutter.matches) ? 'end' : pref;
+    /* Margin wherever there is a gutter to float into, end wherever there
+       is not. Nothing else feeds into it. */
+    function effective() {
+        return hasGutter.matches ? 'margin' : 'end';
     }
 
     function render(mode) {
@@ -233,72 +252,7 @@
         current = mode;
     }
 
-    function syncControls() {
-        Array.from(controls.querySelectorAll('button')).forEach(function (b) {
-            const on = b.dataset.mode === preference;
-            b.classList.toggle('is-active', on);
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-        /* Explain the override rather than silently contradicting the button. */
-        const overridden = preference === 'margin' && effective(preference) !== 'margin';
-        hint.hidden = !overridden;
-    }
-
-    function select(pref) {
-        preference = pref;
-        render(effective(pref));
-        syncControls();
-        try {
-            window.localStorage.setItem(STORAGE_KEY, pref);
-        } catch (_e) {
-            /* Private browsing — the choice still applies for this page view. */
-        }
-    }
-
-    hasGutter.addEventListener('change', function () {
-        render(effective(preference));
-        syncControls();
-    });
-
-    /* ── Control ── */
-    const controls = document.createElement('div');
-    controls.className = 'notes-toggle';
-    controls.setAttribute('role', 'group');
-    controls.setAttribute('aria-label', 'Note display');
-
-    const caption = document.createElement('span');
-    caption.className = 'notes-toggle-label';
-    caption.textContent = 'Notes';
-    controls.appendChild(caption);
-
-    MODES.forEach(function (mode) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.mode = mode;
-        b.textContent = LABELS[mode];
-        b.addEventListener('click', function () { select(mode); });
-        controls.appendChild(b);
-    });
-
-    /* Shown only while the window is too narrow to honour a Margin preference. */
-    const hint = document.createElement('span');
-    hint.className = 'notes-toggle-hint';
-    hint.hidden = true;
-    hint.textContent = 'shown at end — window too narrow for a margin';
-    controls.appendChild(hint);
-
-    const header = document.querySelector('.post-header');
-    if (header) {
-        header.appendChild(controls);
-    } else {
-        post.insertBefore(controls, post.firstChild);
-    }
-
-    let saved = null;
-    try {
-        saved = window.localStorage.getItem(STORAGE_KEY);
-    } catch (_e) {
-        saved = null;
-    }
-    select(MODES.indexOf(saved) === -1 ? 'margin' : saved);
+    /* Re-evaluate whenever the gutter appears or disappears. */
+    hasGutter.addEventListener('change', function () { render(effective()); });
+    render(effective());
 })();

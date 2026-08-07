@@ -148,6 +148,14 @@ else
     pass=$((pass + 1))
 fi
 
+if grep -q 'notes-toggle' <<<"$BODY"; then
+    printf '  \033[31mFAIL\033[0m  the Margin/End/Off notes toggle is back (viewport decides now)\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    no notes toggle (placement is by viewport)\n'
+    pass=$((pass + 1))
+fi
+
 if grep -q '§' <<<"$BODY"; then
     printf '  \033[31mFAIL\033[0m  bare "§" label is back in the nav\n'
     fail=$((fail + 1))

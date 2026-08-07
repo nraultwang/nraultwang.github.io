@@ -880,50 +880,13 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 
 /* ============================================================
    Note display modes (assets/js/notes.js sets data-notes on <html>)
-   margin — default, styling lives in the two blocks above
-   end    — notes collected into a list at the foot of the post
-   off    — notes suppressed
+   margin — the note floats into the right gutter; styling is in the two
+            blocks above. Used whenever the viewport has a gutter.
+   end    — notes collected into a list at the foot of the post. Used
+            whenever it does not.
+   There is no reader-facing control and no third "off" state: the viewport
+   decides, so there was nothing for the reader to usefully choose.
    ============================================================ */
-
-/* — The control, injected into .post-header when a post has notes — */
-.notes-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-top: 14px;
-  padding: 2px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-}
-.notes-toggle-label {
-  font-size: 0.72rem;
-  color: var(--text-light);
-  padding: 0 8px 0 6px;
-}
-.notes-toggle button {
-  font: inherit;
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 5px 10px;
-  color: var(--text-muted);
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
-}
-.notes-toggle button:hover { color: var(--text-main); background-color: var(--bg-secondary); }
-.notes-toggle button.is-active { color: var(--bg-main); background-color: var(--accent); }
-
-/* Shown only when a Margin preference cannot be honoured, so the selected
-   button never silently contradicts what is on screen. */
-.notes-toggle-hint {
-  font-size: 0.68rem;
-  font-style: italic;
-  color: var(--text-light);
-  padding: 0 8px 0 2px;
-}
-.notes-toggle-hint[hidden] { display: none; }
 
 /* — margin —
    The note is already on screen, so hovering the marker should not pop anything
@@ -944,12 +907,6 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   color: var(--link-color);
   cursor: help;
 }
-
-/* — off — */
-[data-notes="off"] .sidenote,
-[data-notes="off"] .marginnote { display: none !important; }
-[data-notes="off"] .sidenote-ref,
-[data-notes="off"] .marginnote-marker { opacity: 0.35; cursor: default; }
 
 /* — end — */
 .endnotes {

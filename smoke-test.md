@@ -116,17 +116,17 @@ Success / tip variant.
 ## Margin notes and hover tooltips
 
 A `†` marker always marks the annotated word. Where the note itself appears is
-controlled by the **Notes** toggle at the top of this page:
+decided by the width of your window — there is nothing to configure:
 
-- **Margin** — the note floats into the right gutter, Tufte-style. Needs a
-  viewport wider than 1360px (the point at which the gutter is wide enough).
-  Narrower than that, there is no gutter to float into, so notes fall back to
-  **End** rather than hiding — the toggle says so when it happens.
-- **End** — all notes are collected into a numbered list at the foot of the
-  page. Click a marker to jump down, `↩` to jump back.
-- **Off** — notes are hidden and their markers dimmed.
+- **Wider than 1360px** — the note floats into the right gutter, Tufte-style.
+  Hovering the `†` highlights the marker and its note together, so you can tell
+  which note belongs to which word.
+- **Narrower** — there is no gutter to float into, so all notes are collected
+  into a numbered list at the foot of the page rather than being hidden.
+  Hovering the `†` previews the note where you are; clicking jumps down to it,
+  and `↩` jumps back.
 
-Try it — resize the window, or use the toggle above:
+Try it — resize the window across 1360px and watch the notes move:
 
 This sentence discusses signal detection theory.{% include marginnote.html text="The Neyman–Pearson lemma establishes that the likelihood ratio test is the most powerful test for simple hypotheses. It underpins the design of optimal detectors in radar and communications." %} Optimal detectors exploit the structure of the noise distribution.{% include marginnote.html text="Under AWGN, the optimal receiver is the matched filter — it maximizes output SNR by correlating the observation with the expected signal waveform." %}
 
@@ -164,7 +164,7 @@ $$
 
 This bound{% include sidenote.html num=3 text="The bound is tight: a matched filter <em>achieves</em> SNR = 2E/N₀, not merely approaches it. The proof follows from Cauchy-Schwarz applied to the cross-correlation integral." %} is tight and achieved by the matched filter. It depends only on signal energy $E_s$ and noise spectral density $N_0$, not the waveform shape.
 
-Sidenotes follow the same **Notes** toggle as margin notes: in the gutter above 1360px, collected at the foot of the page below that or on demand, or hidden entirely.
+Sidenotes behave exactly like margin notes: in the gutter above 1360px, collected at the foot of the page below that.
 
 ### HTML comments (invisible notes to yourself)
 

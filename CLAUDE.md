@@ -113,16 +113,21 @@ Forget one and html-proofer fails the build — that is the intended safety net.
 
 ### Notes (sidenotes / margin notes)
 
-`assets/js/notes.js` provides a reader toggle: **Margin | End | Off**, persisted
-in localStorage.
+`assets/js/notes.js` places notes by viewport, with **no reader-facing control**:
+margin above `bp-note-float`, end below it, re-evaluated live on resize. There
+used to be a Margin | End | Off toggle persisted in localStorage; it was removed
+because the viewport fully determines the answer, so the choice was one the
+reader had no basis to make. Don't reintroduce it — and note that `off` is gone
+with it, so no `[data-notes="off"]` rules.
 
-Margin mode degrades to End below `bp-note-float`, because there is no gutter to
-float into. It does **not** fall back to hover popups — that hid content from
-touch users and looked like the notes had vanished. The popup CSS survives only
-as the no-JS fallback.
+Notes never fall back to hover-only. That hid content from touch users and
+looked like the notes had vanished. The popup CSS survives only as the no-JS
+fallback.
 
 The `†` / superscript marker is always visible: it identifies which word a note
-annotates and is the jump link in End mode.
+annotates and is the jump link once notes are at the foot of the page. That jump
+uses `behavior: 'instant'` — not the default `'auto'`, which defers to CSS
+`scroll-behavior` and so could silently pick up an animation later.
 
 Hover behaviour differs by mode. In **Margin** the note is already on screen, so
 hovering only highlights the marker–note pair (pure CSS, `[data-notes="margin"]

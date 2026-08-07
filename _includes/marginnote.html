@@ -1,18 +1,17 @@
 {% comment %}
   Margin note — an unnumbered aside anchored to a word.
 
-  Where it appears is the reader's choice, via the Notes toggle that
-  assets/js/notes.js injects at the top of the page (persisted in localStorage):
+  Where it appears is decided by the viewport, in assets/js/notes.js — there is
+  no control to set and nothing is remembered between visits:
 
-    Margin — floats into the right gutter, Tufte-style. Needs a viewport wider
-             than 1360px; below that there is no gutter, so notes fall back to
-             End rather than hiding. Hovering the † highlights the pair.
-    End    — collected into a numbered list at the foot of the page. Hovering
-             the † previews the note in a popup; clicking jumps to it.
-    Off    — hidden, with the marker dimmed.
+    wider than 1360px — floats into the right gutter, Tufte-style. Hovering the
+                        † highlights the marker and its note together.
+    narrower          — no gutter to float into, so notes are collected into a
+                        numbered list at the foot of the page. Hovering the †
+                        previews the note in a popup; clicking jumps to it.
 
   The † is always visible: it says which word the note annotates, and it is the
-  jump link in End mode.
+  jump link once the notes are at the foot of the page.
 
   Usage:
     {% include marginnote.html text="This appears in the margin." %}

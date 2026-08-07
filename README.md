@@ -68,7 +68,7 @@ proj*_web/             CS180 write-ups — externally linked, DO NOT move or ren
 | Fuzzy search | ⌘K / Ctrl+K, with arrow-key navigation |
 | Dark mode | Nav toggle; follows the OS until you choose |
 | Table of contents | Built at build time, nested under the active nav section |
-| Notes | Margin / End / Off toggle on any post with sidenotes |
+| Notes | Margin notes and sidenotes; in the gutter when there's room, at the foot of the page when there isn't |
 | Figures | `figure.html`, optional `wide` / `full_bleed` |
 | Video | `video.html` (prefer MP4 over GIF) |
 | Charts | `plotly: true` + a widget |
