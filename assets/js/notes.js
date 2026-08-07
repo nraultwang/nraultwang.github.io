@@ -1,4 +1,4 @@
-/* notes.js — places sidenotes and margin notes, and previews them on hover.
+/* notes.js — places numbered notes, and previews them on hover.
  *
  * Two modes, chosen by the viewport rather than by the reader:
  *   margin  the note floats into the right gutter, Tufte-style
@@ -28,7 +28,7 @@
         return;
     }
 
-    const notes = Array.from(post.querySelectorAll('.sidenote, .marginnote'));
+    const notes = Array.from(post.querySelectorAll('.note'));
     if (notes.length === 0) {
         return;
     }
@@ -38,10 +38,11 @@
         return { node: note, parent: note.parentNode, next: note.nextSibling };
     });
 
-    /* Marker = the superscript number or the dagger that sits before the note. */
+    /* Marker = the superscript number that sits before the note. Resolved by id
+       rather than by walking up from the note, because in end mode the note has
+       been moved out of its .note-wrap and .closest() would find nothing. */
     function markerFor(note) {
-        const wrap = note.closest('.sidenote-wrap, .marginnote-wrap');
-        return wrap ? wrap.querySelector('.sidenote-ref, .marginnote-marker') : null;
+        return document.getElementById(note.id.replace('note-', 'noteref-'));
     }
 
     /* ── Build the endnotes container (empty until "end" is selected) ── */
@@ -61,18 +62,15 @@
     aside.appendChild(list);
     post.appendChild(aside);
 
-    /* Stable ids so the markers and back-links can point at each other, plus a
-       click handler that jumps to the endnote while in end mode. */
-    notes.forEach(function (note, i) {
-        const n = i + 1;
-        note.id = 'note-' + n;
+    /* Numbering and ids come from _includes/note.html, at build time, so the
+       marker and the list at the foot of the page cannot disagree and the
+       anchors work with JavaScript disabled. */
+    notes.forEach(function (note) {
         const marker = markerFor(note);
         if (!marker) {
             return;
         }
-        marker.id = 'noteref-' + n;
-        marker.setAttribute('data-note', String(n));
-        marker.tabIndex = 0;
+        marker.setAttribute('data-note', note.id.replace('note-', ''));
 
         /* Preview only makes sense when the note is not already beside the
            text; in margin mode it is right there in the gutter. */
@@ -99,7 +97,13 @@
         marker.addEventListener('mouseleave', scheduleHide);
         marker.addEventListener('blur', scheduleHide);
 
-        marker.addEventListener('click', function () {
+        /* The marker is a real <a href="#note-N">, which is what makes it work
+           with JavaScript off. With JavaScript on we scroll it ourselves, so
+           the URL does not collect a hash for every note the reader glances at.
+           In margin mode there is nowhere to go — the note is in the gutter,
+           level with the marker — so the click is simply swallowed. */
+        marker.addEventListener('click', function (e) {
+            e.preventDefault();
             if (!previewable()) {
                 return;
             }
@@ -115,16 +119,17 @@
     });
 
     function toEnd() {
-        notes.forEach(function (note, i) {
+        notes.forEach(function (note) {
             const item = document.createElement('li');
             item.className = 'endnotes-item';
             item.appendChild(note);
 
+            const n = note.id.replace('note-', '');
             const back = document.createElement('a');
             back.className = 'endnotes-back';
-            back.href = '#noteref-' + (i + 1);
+            back.href = '#noteref-' + n;
             back.textContent = '↩';
-            back.setAttribute('aria-label', 'Back to reference ' + (i + 1));
+            back.setAttribute('aria-label', 'Back to reference ' + n);
 
             /* Scroll rather than let the browser follow the fragment. Native
                fragment navigation FOCUSES the target, and the marker is
@@ -135,7 +140,7 @@
             back.addEventListener('click', function (e) {
                 e.preventDefault();
                 hidePopup();
-                const marker = document.getElementById('noteref-' + (i + 1));
+                const marker = document.getElementById('noteref-' + n);
                 if (marker) {
                     marker.scrollIntoView({ behavior: 'instant', block: 'center' });
                 }
@@ -158,7 +163,7 @@
     /* ── Hover/focus preview ──────────────────────────────────────────────
        While a note sits at the foot of the page, hovering its marker shows it
        in place. CSS alone cannot do this: in end mode the note has been
-       reparented into the endnotes list, so `.marginnote-wrap:hover .marginnote`
+       reparented into the endnotes list, so `.note-wrap:hover .note`
        matches nothing. One shared popup is borrowed by whichever marker is
        active, so the note is never duplicated in the DOM. */
     const popup = document.createElement('div');

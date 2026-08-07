@@ -111,7 +111,7 @@ Forget one and html-proofer fails the build — that is the intended safety net.
 
 `assets/js/toc.js` only does scroll-spy.
 
-### Notes (sidenotes / margin notes)
+### Notes
 
 `assets/js/notes.js` places notes by viewport, with **no reader-facing control**:
 margin above `bp-note-float`, end below it, re-evaluated live on resize. There
@@ -124,14 +124,24 @@ Notes never fall back to hover-only. That hid content from touch users and
 looked like the notes had vanished. The popup CSS survives only as the no-JS
 fallback.
 
-The `†` / superscript marker is always visible: it identifies which word a note
+**One note type, auto-numbered.** There used to be two includes — an unnumbered
+`marginnote` with a `†` and a `sidenote` whose number you passed in yourself.
+They had become the same thing, and hand-numbering drifted: the list at the foot
+of the page numbers itself, so a note written as `num=1` could render as item 3
+and its back-link looked like it went somewhere unrelated. `_includes/note.html`
+now assigns the number at build time via a Liquid counter (`assign` inside an
+include writes to the page scope, which is what makes it carry from one call to
+the next), so the marker and the list cannot disagree. Both `#note-N` anchors are
+real, so html-proofer verifies every marker→note pair on each build.
+
+The superscript number is always visible: it identifies which word a note
 annotates and is the jump link once notes are at the foot of the page. That jump
 uses `behavior: 'instant'` — not the default `'auto'`, which defers to CSS
 `scroll-behavior` and so could silently pick up an animation later.
 
 Hover behaviour differs by mode. In **Margin** the note is already on screen, so
 hovering only highlights the marker–note pair (pure CSS, `[data-notes="margin"]
-.marginnote-wrap:hover`). In **End** it shows a popup preview: `notes.js` borrows
+.note-wrap:hover`). In **End** it shows a popup preview: `notes.js` borrows
 the note element into a single shared `.note-popup` and returns it afterwards, so
 the note is never duplicated. The popup is itself a hover target, so a note
 containing a link stays open long enough to click it.
@@ -237,8 +247,7 @@ Never add a `<script src="…plot.ly…">` to a post; set `plotly: true` instead
 {% include figure.html src="fig1.png" caption="Caption." wide=true %}
 {% include video.html src="demo.mp4" caption="Caption." %}
 {% include callout.html title="Note" body=_body type="warning" %}
-{% include marginnote.html text="Floats into the right gutter." %}
-{% include sidenote.html num=1 text="Numbered citation; HTML allowed." %}
+{% include note.html text="Numbered note; floats into the gutter. HTML allowed." %}
 {% include widget.html name="damped-sinusoid" height="460px" %}
 ```
 

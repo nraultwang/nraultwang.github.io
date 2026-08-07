@@ -72,8 +72,13 @@ check "figure include"                   '<figure>|<figure class='
 check "figcaption"                       '<figcaption>'
 check "wide figure breakout"             'class="wide"'
 check "callout include"                  'class="callout'
-check "sidenote include"                 'class="sidenote-wrap"'
-check "marginnote include"               'class="marginnote-wrap"'
+check "note include"                     'class="note-wrap"'
+# Numbering is assigned at build time, in document order, so the marker and the
+# list at the foot of the page cannot drift apart. Hand-numbered sidenotes could:
+# a note written as num=1 showed up as item 3, and its back-link looked wrong.
+check "note is auto-numbered"            'id="noteref-1" href="#note-1"[^>]*>1</a>'
+check "fifth note numbered 5"            'id="noteref-5" href="#note-5"[^>]*>5</a>'
+check "note body carries its number"     '<span class="note" id="note-5"'
 check "video include"                    '<video'
 
 # Build-time rendering

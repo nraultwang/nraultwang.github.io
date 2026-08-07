@@ -46,7 +46,7 @@ that doubles as a deployment sanity check.
 _config.yml            plugins, defaults, toc settings
 _data/nav.yml          navigation — the single source of truth
 _layouts/              default.html, post.html
-_includes/             figure, video, callout, marginnote, sidenote, widget,
+_includes/             figure, video, callout, note, widget,
                        nav, breadcrumbs, asset_path
 _posts/                blog posts
 assets/css/style.css   all styling (tokens in :root, dark mode via [data-theme])
@@ -68,7 +68,7 @@ proj*_web/             CS180 write-ups — externally linked, DO NOT move or ren
 | Fuzzy search | ⌘K / Ctrl+K, with arrow-key navigation |
 | Dark mode | Nav toggle; follows the OS until you choose |
 | Table of contents | Built at build time, nested under the active nav section |
-| Notes | Margin notes and sidenotes; in the gutter when there's room, at the foot of the page when there isn't |
+| Notes | Auto-numbered; in the gutter when there's room, at the foot of the page when there isn't |
 | Figures | `figure.html`, optional `wide` / `full_bleed` |
 | Video | `video.html` (prefer MP4 over GIF) |
 | Charts | `plotly: true` + a widget |

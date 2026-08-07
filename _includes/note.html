@@ -1,0 +1,35 @@
+{% comment %}
+  A numbered note, anchored to a word.
+
+  This replaces the old marginnote.html (a "†" with no number) and
+  sidenote.html (a number you had to supply yourself). They had become the same
+  thing, and hand-numbering drifted: the note list at the foot of the page
+  numbers itself, so a sidenote written as num=1 could appear as item 3 and the
+  back-link looked like it went somewhere unrelated. Numbering is now assigned
+  here, in document order, so the marker and the list always agree.
+
+  Where the note appears is decided by the viewport, in assets/js/notes.js —
+  there is no control to set and nothing is remembered between visits:
+
+    wider than 1360px — floats into the right gutter, Tufte-style. Hovering the
+                        number highlights the marker and its note together.
+    narrower          — no gutter to float into, so notes are collected into a
+                        numbered list at the foot of the page. Hovering the
+                        number previews the note; clicking jumps to it, and ↩
+                        jumps back.
+
+  The marker is a real anchor, so it still jumps to the note with JavaScript
+  disabled. notes.js intercepts the click to scroll without touching the URL.
+
+  Usage — place it immediately after the word being annotated, no space before:
+
+    The matched filter{% include note.html text="Turin (1960), <em>IRE Trans. Inf. Theory</em> 6(3)." %} maximizes SNR.
+
+  Parameters:
+    text — note content; raw HTML accepted (links, <em>, …). No block elements.
+
+  `assign` inside an include writes to the page scope, which is what lets this
+  counter survive from one call to the next.
+{% endcomment %}
+{%- assign note_index = note_index | default: 0 | plus: 1 -%}
+<span class="note-wrap"><a class="note-ref" id="noteref-{{ note_index }}" href="#note-{{ note_index }}" role="doc-noteref">{{ note_index }}</a><span class="note" id="note-{{ note_index }}" role="doc-footnote"><span class="note-num" aria-hidden="true">{{ note_index }}</span> {{ include.text }}</span></span>

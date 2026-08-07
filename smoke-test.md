@@ -113,58 +113,60 @@ Success / tip variant.
 
 ---
 
-## Margin notes and hover tooltips
+## Notes
 
-A `†` marker always marks the annotated word. Where the note itself appears is
+A superscript number always marks the annotated word. Where the note itself appears is
 decided by the width of your window — there is nothing to configure:
 
 - **Wider than 1360px** — the note floats into the right gutter, Tufte-style.
-  Hovering the `†` highlights the marker and its note together, so you can tell
+  Hovering the number highlights the marker and its note together, so you can tell
   which note belongs to which word.
 - **Narrower** — there is no gutter to float into, so all notes are collected
   into a numbered list at the foot of the page rather than being hidden.
-  Hovering the `†` previews the note where you are; clicking jumps down to it,
+  Hovering the number previews the note where you are; clicking jumps down to it,
   and `↩` jumps back.
 
 Try it — resize the window across 1360px and watch the notes move:
 
-This sentence discusses signal detection theory.{% include marginnote.html text="The Neyman–Pearson lemma establishes that the likelihood ratio test is the most powerful test for simple hypotheses. It underpins the design of optimal detectors in radar and communications." %} Optimal detectors exploit the structure of the noise distribution.{% include marginnote.html text="Under AWGN, the optimal receiver is the matched filter — it maximizes output SNR by correlating the observation with the expected signal waveform." %}
+This sentence discusses signal detection theory.{% include note.html text="The Neyman–Pearson lemma establishes that the likelihood ratio test is the most powerful test for simple hypotheses. It underpins the design of optimal detectors in radar and communications." %} Optimal detectors exploit the structure of the noise distribution.{% include note.html text="Under AWGN, the optimal receiver is the matched filter — it maximizes output SNR by correlating the observation with the expected signal waveform." %}
 
 ```liquid
-{% raw %}...signal detection theory.{% include marginnote.html text="Note text here." %} Next sentence.{% endraw %}
+{% raw %}...signal detection theory.{% include note.html text="Note text here." %} Next sentence.{% endraw %}
 ```
 
-No space before the tag. The `†` appears right after the word the note annotates.
+No space before the tag. The number appears right after the word the note annotates,
+and is assigned at build time in document order — you never write it yourself, so it
+can never disagree with the numbered list at the foot of the page.
 
 ---
 
-## Numbered sidenotes and hover citations
+## Notes with citations and links
 
-Sidenotes are the numbered-citation version of margin notes. The superscript number is the hover trigger at narrow widths, and the note floats in the margin at wide widths.
+The same include takes raw HTML, so a note can carry a citation or a link.
 
-The matched filter{% include sidenote.html num=1 text="The matched filter (correlator receiver) is the optimal linear detector under AWGN: it maximizes output SNR by correlating the received signal with a conjugate-flipped replica of the template. See Turin, 1960, <em>IRE Trans. Inf. Theory</em>." %} is the foundation of coherent radar and communication receivers. Applying it requires knowledge of the waveform{% include sidenote.html num=2 text="When the target has significant radial velocity, the replica must be Doppler-compensated. Pulse-Doppler radars do this by processing a bank of matched filters spanning the expected Doppler interval." %} at the receiver.
+The matched filter{% include note.html text="The matched filter (correlator receiver) is the optimal linear detector under AWGN: it maximizes output SNR by correlating the received signal with a conjugate-flipped replica of the template. See Turin, 1960, <em>IRE Trans. Inf. Theory</em>." %} is the foundation of coherent radar and communication receivers. Applying it requires knowledge of the waveform{% include note.html text="When the target has significant radial velocity, the replica must be Doppler-compensated. Pulse-Doppler radars do this by processing a bank of matched filters spanning the expected Doppler interval." %} at the receiver.
 
 **How to write one:**
 
 ```liquid
-{% raw %}The matched filter{% include sidenote.html num=1 text="Turin (1960). <em>IRE Trans. Inf. Theory</em>, 6(3), 311–329." %} maximizes SNR.{% endraw %}
+{% raw %}The matched filter{% include note.html text="Turin (1960). <em>IRE Trans. Inf. Theory</em>, 6(3), 311–329." %} maximizes SNR.{% endraw %}
 ```
 
 **With a link in the note text** (`text` accepts raw HTML):
 
 ```liquid
-{% raw %}...the ELBO objective{% include sidenote.html num=2 text="See <a href='https://arxiv.org/abs/1312.6114'>Kingma & Welling (2013)</a>, eq. 4." %} lower-bounds the log-likelihood.{% endraw %}
+{% raw %}...the ELBO objective{% include note.html text="See <a href='https://arxiv.org/abs/1312.6114'>Kingma & Welling (2013)</a>, eq. 4." %} lower-bounds the log-likelihood.{% endraw %}
 ```
 
-**With a literature note (math + sidenote combined):**
+**With a literature note (math + note combined):**
 
 $$
 \text{SNR}_{\text{out}} = \frac{2E_s}{N_0}
 $$
 
-This bound{% include sidenote.html num=3 text="The bound is tight: a matched filter <em>achieves</em> SNR = 2E/N₀, not merely approaches it. The proof follows from Cauchy-Schwarz applied to the cross-correlation integral." %} is tight and achieved by the matched filter. It depends only on signal energy $E_s$ and noise spectral density $N_0$, not the waveform shape.
+This bound{% include note.html text="The bound is tight: a matched filter <em>achieves</em> SNR = 2E/N₀, not merely approaches it. The proof follows from Cauchy-Schwarz applied to the cross-correlation integral." %} is tight and achieved by the matched filter. It depends only on signal energy $E_s$ and noise spectral density $N_0$, not the waveform shape.
 
-Sidenotes behave exactly like margin notes: in the gutter above 1360px, collected at the foot of the page below that.
+There is one note type, not two: the old unnumbered `†` marginnote and the hand-numbered sidenote have been merged.
 
 ### HTML comments (invisible notes to yourself)
 

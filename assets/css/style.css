@@ -30,7 +30,7 @@
   --sidebar-gap:     80px;   /* gap between sidebar right edge and content      */
   /* fixed-cols: 160 + 80 + 760 = 1000px                                       */
 
-  /* ── Floating annotations (sidenotes, marginnotes) ───────────────────────────
+  /* ── Floating annotations (notes) ────────────────────────────────────────────
      At wide viewports each note floats into the right 1fr gutter.
      The note occupies (--note-width + --note-gap) px of that gutter.
      margin-right = −(--note-width + --note-gap) pulls it out of the flow.
@@ -201,7 +201,7 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
    Layout: centered content column with left nav + right gutter for annotations
    ============================================================
    Symmetric 1fr gutters keep content centered at all widths.
-   The right 1fr gutter is free for sidenotes/marginnotes at ≥1360px.
+   The right 1fr gutter is free for notes at ≥1360px.
    At ≤1040px: left sidebar hides and the grid collapses to a single column.
 
    Grid: [1fr] [--sidebar-width] [--sidebar-gap] [--content-width] [1fr]
@@ -468,42 +468,45 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 .callout.success  .callout-title { color: var(--success); }
 
 /* ============================================================
-   Notes — margin notes and sidenotes (via _includes/marginnote.html and
-   _includes/sidenote.html)
+   Notes (via _includes/note.html)
 
-   Both float into the right gutter above bp-note-float. They were two
-   byte-identical rule sets differing only in margin-left; they are one rule now.
-   Display mode is controlled by assets/js/notes.js — see the "Note display
+   One numbered annotation type. There used to be two — an unnumbered
+   "marginnote" with a † and a hand-numbered "sidenote" — whose rule sets were
+   byte-identical apart from a margin. They are one thing now, and the number
+   is assigned at build time in document order.
+
+   Notes float into the right gutter above bp-note-float; below it
+   assets/js/notes.js moves them to the foot of the page. See the "Note display
    modes" section below.
    ============================================================ */
-.marginnote-wrap,
-.sidenote-wrap { display: inline; }
+.note-wrap { display: inline; }
 
 /* The reference marker. Always visible: it used to be hidden whenever the note
    itself was in the gutter, on the theory that a visible note needs no
    reference — but that left no way to tell WHICH word a note annotates, made the
-   marker appear and vanish on resize, and it is the jump link in end mode. */
-.marginnote-marker,
-.sidenote-ref {
+   marker appear and vanish on resize, and it is the jump link once notes move
+   to the foot of the page. It is an <a>, so it works with JS disabled; the
+   underline would be noise on a superscript digit. */
+.note-ref {
   display: inline-block;
   color: var(--link-color);
-  font-size: 0.72em;
+  font-size: 0.68em;
   line-height: 1;
   font-weight: 600;
   vertical-align: super;
   padding: 0 1px;
-  cursor: default;
+  margin-left: 1px;
+  text-decoration: none;
   user-select: none;
 }
-.sidenote-ref { font-size: 0.65em; margin-left: 1px; }
+.note-ref:hover { text-decoration: none; }
 
 /* Tufte-style float into the right gutter.
    margin-right pulls the note out of flow by (--note-width + --note-gap).
    Right gutter at 1360px = (1360 − 1000) / 2 = 180px = note-width + note-gap,
    so it fits exactly. (bp-note-float is derived from these variables — see the
    Responsive section.) */
-.marginnote,
-.sidenote {
+.note {
   float: right;
   clear: right;
   width: var(--note-width);
@@ -514,11 +517,17 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   line-height: 1.5;
   color: var(--text-muted);
 }
-.sidenote .sidenote-ref {
+
+/* The note repeats its own number, so a gutter full of notes can still be
+   matched back to the words they annotate. */
+.note .note-num {
   float: left;
   margin: 0 4px 0 0;
+  color: var(--link-color);
   font-size: 0.75em;
-  vertical-align: baseline;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 1;
 }
 
 /* ============================================================
@@ -893,17 +902,15 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
    up; it should say WHICH note belongs to this word. Marker and note are both
    inside the wrap in this mode and :hover matches ancestors, so a single
    selector lights the pair up from either end — no :has() needed. */
-[data-notes="margin"] .marginnote-wrap:hover .marginnote,
-[data-notes="margin"] .marginnote-wrap:focus-within .marginnote,
-[data-notes="margin"] .sidenote-wrap:hover .sidenote,
-[data-notes="margin"] .sidenote-wrap:focus-within .sidenote {
+[data-notes="margin"] .note-wrap:hover .note,
+[data-notes="margin"] .note-wrap:focus-within .note {
   color: var(--text-main);
   border-left-color: var(--link-color);
 }
-[data-notes="margin"] .marginnote-wrap:hover > .marginnote-marker,
-[data-notes="margin"] .marginnote-wrap:focus-within > .marginnote-marker,
-[data-notes="margin"] .sidenote-wrap:hover > .sidenote-ref,
-[data-notes="margin"] .sidenote-wrap:focus-within > .sidenote-ref {
+[data-notes="margin"] .note-wrap:hover > .note-ref,
+[data-notes="margin"] .note-wrap:focus-within > .note-ref,
+[data-notes="margin"] .note-wrap:hover .note-num,
+[data-notes="margin"] .note-wrap:focus-within .note-num {
   color: var(--link-color);
   cursor: help;
 }
@@ -927,15 +934,13 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
    needs this, because the note keeps the Tufte styling it was authored with:
    float:right plus a negative right margin of (--note-width + --note-gap),
    which would otherwise throw it clean outside its new box. The two-class
-   selectors also outrank the plain .sidenote / .marginnote rules in the
+   selectors also outrank the plain .note rules in the
    max-width:1360px block, which would otherwise leave these display:none and
    absolutely positioned on narrow screens — exactly where end mode is most
    useful. Both containers share one reset; they had drifted apart, and the
    popup was missing it entirely. */
-.endnotes-item .sidenote,
-.endnotes-item .marginnote,
-.note-popup .sidenote,
-.note-popup .marginnote {
+.endnotes-item .note,
+.note-popup .note {
   display: inline;
   position: static;
   float: none;
@@ -951,11 +956,11 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   line-height: inherit;
   color: inherit;
 }
-.endnotes-item .sidenote .sidenote-ref { display: none; }   /* the <ol> numbers it */
+.endnotes-item .note .note-num { display: none; }   /* the <ol> numbers it */
 
 /* The popup has no list to number it, so it keeps its own reference — but the
    float that hangs it off the note's first line in the gutter has to go. */
-.note-popup .sidenote .sidenote-ref {
+.note-popup .note .note-num {
   float: none;
   margin: 0 4px 0 0;
   vertical-align: baseline;
@@ -968,12 +973,11 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
 }
 
 /* Markers act as jump links rather than hover triggers. */
-[data-notes="end"] .marginnote-marker,
-[data-notes="end"] .sidenote-ref { cursor: pointer; }
+[data-notes="end"] .note-ref { cursor: pointer; }
 /* Hover/focus preview, shown while a note lives at the foot of the page rather
    than beside the text. Driven by assets/js/notes.js, which reparents the note
    into a single shared popup — a CSS descendant selector cannot do this, because
-   in end mode the note is no longer inside .marginnote-wrap. */
+   in end mode the note is no longer inside .note-wrap. */
 .note-popup {
   position: fixed;
   /* Parked off-screen so the first show cannot flash at the static position:
@@ -1009,7 +1013,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
    │  --sidebar-gap            80px  gap between sidebar and content           │
    │  --content-width         760px  reading column                            │
    │  ─ fixed-cols sum ─     1000px  (sidebar-width + gap + content-width)    │
-   │  --note-width            160px  floating sidenote/marginnote width        │
+   │  --note-width            160px  floating note width                      │
    │  --note-gap               20px  space between content edge and note       │
    │  ─ note reach ─          180px  (note-width + note-gap)                  │
    ├──────────────────────────────────────────────────────────────────────────┤
@@ -1030,17 +1034,14 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   /* No-JS fallback only. With JS, assets/js/notes.js switches to "end" mode
      below this width instead of hiding notes behind a hover — see the comment
      at the top of that file. These rules keep the notes reachable when JS is
-     unavailable. Marginnote and sidenote shared one popup shape already; this
-     is the single copy. */
-  .marginnote-wrap,
-  .sidenote-wrap {
+     unavailable. */
+  .note-wrap {
     display: inline-block;
     position: relative;
     vertical-align: baseline;
   }
-  .marginnote-marker { cursor: help; }
-  .marginnote,
-  .sidenote {
+  .note-ref { cursor: help; }
+  .note {
     display: none;
     float: none;
     clear: none;
@@ -1061,11 +1062,9 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
     z-index: 500;
     white-space: normal;
   }
-  .sidenote .sidenote-ref { float: none; margin: 0 4px 0 0; }
-  .marginnote-wrap:hover .marginnote,
-  .marginnote-wrap:focus-within .marginnote,
-  .sidenote-wrap:hover .sidenote,
-  .sidenote-wrap:focus-within .sidenote { display: block; }
+  .note .note-num { float: none; margin: 0 4px 0 0; }
+  .note-wrap:hover .note,
+  .note-wrap:focus-within .note { display: block; }
 
   /* Wide figures tamed so they don't bleed into sidebars at this viewport range.
      .wide collapses to content-pad only (no extra breakout).
