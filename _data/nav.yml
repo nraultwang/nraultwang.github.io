@@ -1,0 +1,27 @@
+# Single source of truth for site navigation.
+#
+# Rendered by _includes/nav.html (twice per page: desktop sidebar + mobile header)
+# and by _includes/breadcrumbs.html. Adding a section means adding an entry here
+# and nothing else.
+#
+#   id        Matches a page's `section:` front matter to mark this item active.
+#             Set directly on root pages, or via `defaults:` in _config.yml
+#             (posts -> blog, proj*_web -> projects).
+#   url       Canonical URL. Must match the page's `permalink:`.
+#   toc_label Heading shown above the page's section list while this item is
+#             active. Replaces the bare "§" glyph the old JS emitted.
+- id: home
+  title: Home
+  url: /
+- id: blog
+  title: Blog
+  url: /blog/
+  toc_label: In this post
+- id: projects
+  title: Projects
+  url: /projects/
+  toc_label: On this page
+- id: research
+  title: Research
+  url: /research/
+  toc_label: On this page

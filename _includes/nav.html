@@ -1,0 +1,39 @@
+{%- comment -%}
+  Site navigation, rendered from _data/nav.yml. Called twice per page.
+
+  Params:
+    variant — "sidebar" (desktop left rail) or "header" (mobile top bar)
+    toc     — pre-rendered ToC <ul> from `content | toc_only`; sidebar only
+
+  Active state comes from one key, page.section, rather than the three different
+  tests the old markup used (page.url string compare, page.layout, page.category).
+
+  When the active item has a ToC, the page's headings render nested INSIDE that
+  item's <li>. That is the fix for the old behaviour, where the ToC lived in a
+  container below every nav link and so appeared under "Research" no matter which
+  page you were on.
+
+  The `toc contains '<li'` test is what keeps an empty ToC from emitting the
+  wrapper at all — no wrapper, no stray divider on pages with no headings.
+{%- endcomment -%}
+<nav class="nav nav--{{ include.variant }}"
+     aria-label="{% if include.variant == 'header' %}Main{% else %}Site{% endif %} navigation">
+  <ul class="nav-list">
+    {%- for item in site.data.nav -%}
+      {%- assign is_active  = false -%}
+      {%- assign is_current = false -%}
+      {%- if page.section == item.id -%}{%- assign is_active  = true -%}{%- endif -%}
+      {%- if page.url     == item.url -%}{%- assign is_current = true -%}{%- endif -%}
+    <li class="nav-item{% if is_active %} is-active{% endif %}">
+      <a class="nav-link" href="{{ item.url | relative_url }}"
+         {%- if is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+      {%- if is_active and include.variant == 'sidebar' and include.toc contains '<li' %}
+      <div class="nav-toc">
+        <p class="nav-toc-label">{{ item.toc_label | default: 'On this page' }}</p>
+        {{ include.toc }}
+      </div>
+      {%- endif %}
+    </li>
+    {%- endfor -%}
+  </ul>
+</nav>

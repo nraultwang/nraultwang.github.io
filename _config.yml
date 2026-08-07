@@ -43,6 +43,8 @@ defaults:
       layout: post
       section: blog
       toc: true
+      # Posts live under /blog/ so the URL matches the breadcrumb trail.
+      permalink: /blog/:title/
 
   # The CS180 write-ups are Notion-exported Jekyll pages (they carry front
   # matter), not static passthrough. Two things matter here:

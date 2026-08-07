@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Apple CPU Analysis"
-category: projects
+section: projects
 ---
 
 <h1>{{ page.title }}</h1>

@@ -1,0 +1,26 @@
+{%- comment -%}
+  Breadcrumb trail, derived from _data/nav.yml via page.section.
+
+  This replaces a hardcoded if/elsif chain in _layouts/default.html that was a
+  third copy of the nav structure — it listed Blog/Projects/Research by hand and
+  compared against '/blog.html' style URLs, so it drifted from the two nav copies.
+{%- endcomment -%}
+{%- unless page.url == '/' -%}
+{%- assign crumb = site.data.nav | where: "id", page.section | first -%}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ '/' | relative_url }}">Home</a>
+  {%- if crumb and crumb.id != 'home' -%}
+    <span class="breadcrumb-sep">›</span>
+    {%- if page.url == crumb.url -%}
+      <span aria-current="page">{{ crumb.title }}</span>
+    {%- else -%}
+      <a href="{{ crumb.url | relative_url }}">{{ crumb.title }}</a>
+      <span class="breadcrumb-sep">›</span>
+      <span aria-current="page">{{ page.title }}</span>
+    {%- endif -%}
+  {%- else -%}
+    <span class="breadcrumb-sep">›</span>
+    <span aria-current="page">{{ page.title }}</span>
+  {%- endif -%}
+</nav>
+{%- endunless -%}

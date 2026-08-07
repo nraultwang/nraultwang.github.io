@@ -109,23 +109,8 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
 }
 .site-title:hover { color: var(--link-color); text-decoration: none; }
 
-.header-nav {
-  display: none; /* hidden on desktop — left sidebar has these links */
-  gap: 2px;
-  flex-grow: 1;
-}
-
-.header-link {
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-decoration: none;
-  padding: 5px 10px;
-  border-radius: 5px;
-  transition: color 0.15s, background-color 0.15s;
-}
-.header-link:hover { color: var(--text-main); background-color: var(--bg-secondary); text-decoration: none; }
-.header-link.active { color: var(--text-main); }
+/* Nav styling lives in one block in the "Navigation" section below — .header-nav
+   and .sidenav-link used to be near-identical copies that drifted apart. */
 
 .header-actions {
   display: flex;
@@ -221,57 +206,23 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
   width: 100%;
 }
 
-/* Left sidebar */
+/* Left sidebar.
+   The sticky offset is exactly --nav-height and the 64px breathing room is
+   padding INSIDE the sticky box, so the first nav link sits the same distance
+   below the header before and after it sticks. (It previously combined
+   top: calc(--nav-height + 28px) with padding-top: 64px, which stacked to a
+   148px offset the moment it stuck, and a max-height that ignored the padding
+   and so clipped long section lists early.) */
 .sidebar-left {
   grid-column: 2;
   position: sticky;
-  top: calc(var(--nav-height) + 28px);
-  max-height: calc(100vh - var(--nav-height) - 56px);
+  top: var(--nav-height);
+  max-height: calc(100vh - var(--nav-height));
   overflow-y: auto;
   overflow-x: hidden;    /* prevent long section names from bleeding into the gap */
-  padding-top: 64px;
+  padding: 64px 0 24px;
+  scrollbar-gutter: stable;
 }
-
-/* Left nav links */
-.sidenav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sidenav-link {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-decoration: none;
-  padding: 5px 10px;
-  border-radius: 5px;
-  transition: color 0.15s, background-color 0.15s;
-}
-.sidenav-link:hover { color: var(--text-main); background-color: var(--bg-secondary); text-decoration: none; }
-.sidenav-link.active { color: var(--text-main); font-weight: 600; }
-
-/* Left nav sub-items (page headings, auto-injected by JS when on that page) */
-.sidenav-sub {
-  list-style: none;
-  padding: 4px 0 6px 10px;
-  margin: 0;
-}
-.sidenav-sub-link {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--text-light);
-  text-decoration: none;
-  padding: 3px 8px;
-  border-radius: 4px;
-  line-height: 1.35;
-  transition: color 0.15s;
-  /* allow wrapping — overflow-x: hidden on .sidebar-left clips anything that does overflow */
-}
-.sidenav-sub-link:hover { color: var(--link-color); text-decoration: none; }
-.sidenav-sub-link.active-section { color: var(--link-color); background-color: var(--bg-secondary); border-radius: 4px; }
-/* Note: no font-weight change on active — bold is physically wider and causes text reflow/jitter. */
 
 /* Main content column */
 .main-content {
@@ -284,25 +235,71 @@ a:hover { text-decoration: underline; color: var(--link-hover); }
 }
 
 /* ============================================================
-   Left sidebar — "On this page" ToC section (auto-injected by JS)
-   Appears below the site nav links when the page has h2 headings.
+   Navigation — one block for both the desktop sidebar rail and the
+   mobile header bar. Markup comes from _includes/nav.html, driven by
+   _data/nav.yml; the two used to be separate near-identical rule sets.
    ============================================================ */
-.sidenav-toc-container {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-color);
+.nav-list { list-style: none; margin: 0; padding: 0; }
+
+.nav-link {
+  display: block;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  transition: color 0.15s, background-color 0.15s;
+}
+.nav-link:hover { color: var(--text-main); background-color: var(--bg-secondary); text-decoration: none; }
+.nav-item.is-active > .nav-link { color: var(--text-main); font-weight: 600; }
+
+/* Variants. Single classes toggled at one breakpoint — the old markup relied on
+   .header-nav being display:none unless it ALSO carried .mobile-nav. */
+.nav--header { display: none; }   /* desktop uses the sidebar rail */
+.nav--header .nav-list { display: flex; gap: 2px; flex-grow: 1; }
+.nav--header .nav-link { font-size: 0.88rem; }
+
+.nav--sidebar .nav-list { display: flex; flex-direction: column; gap: 2px; }
+.nav--sidebar .nav-link { font-size: 0.85rem; }
+
+/* ── Page sections, nested under the active nav item ────────────────────────
+   No border-top here: the wrapper is only emitted when the ToC actually has
+   entries, so there is nothing to rule off. The old container was always in the
+   DOM with an unconditional border, leaving a stray divider on pages with no
+   headings (/blog, /license). */
+.nav-toc { padding: 2px 0 8px 10px; }
+
+.nav-toc-label {
+  margin: 4px 0;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-light);
 }
 
-.sidenav-toc-label {
+.toc-list { list-style: none; margin: 0; padding: 0 0 0 10px; }
+.toc-list .toc-list { padding-left: 12px; }   /* h3 nesting, from jekyll-toc */
+
+.toc-list a {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  line-height: 1.35;
   color: var(--text-light);
-  margin-bottom: 6px;
-  padding: 0 10px;
-  font-style: italic;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
 }
+.toc-list a:hover { color: var(--link-color); text-decoration: none; }
+.toc-list a.is-current {
+  color: var(--link-color);
+  background-color: var(--bg-secondary);
+  border-left-color: var(--link-color);
+}
+/* Note: no font-weight change on active — bold is physically wider and causes text reflow/jitter. */
 
 /* ============================================================
    Typography
@@ -1011,7 +1008,7 @@ th { background-color: var(--bg-secondary); font-weight: 600; }
   .sidebar-left  { display: none; }
   .main-content  { grid-column: 2; padding: 48px var(--content-pad); }
 
-  .header-nav.mobile-nav { display: flex; flex-grow: 1; }
+  .nav--header { display: flex; }
 }
 
 /* bp-mobile — see derivation table above */
