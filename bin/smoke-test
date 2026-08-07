@@ -153,6 +153,22 @@ else
     pass=$((pass + 1))
 fi
 
+# assets/js/ is compiled from assets/ts/ and is NOT in git. A page can link a
+# script that was never built: Jekyll copies whatever is in assets/js/ and does
+# not care that it is empty. Fetch the real file and look for something only the
+# compiled output contains.
+NOTESJS="$(fetch /assets/js/notes.js)" || NOTESJS=''
+check "notes.js was actually compiled"   "data-notes"        "$NOTESJS"
+check "compiled JS keeps its comments"   "reader had no basis to make|places numbered notes" "$NOTESJS"
+
+if grep -qE '^(import|export) ' <<<"$NOTESJS"; then
+    printf '  \033[31mFAIL\033[0m  compiled JS contains ES module syntax; <script defer> cannot load it\n'
+    fail=$((fail + 1))
+else
+    printf '  \033[32mok\033[0m    compiled JS is a plain script, not an ES module\n'
+    pass=$((pass + 1))
+fi
+
 if grep -q 'notes-toggle' <<<"$BODY"; then
     printf '  \033[31mFAIL\033[0m  the Margin/End/Off notes toggle is back (viewport decides now)\n'
     fail=$((fail + 1))

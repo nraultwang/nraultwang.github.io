@@ -41,6 +41,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # assets/js/ is gitignored build output: tsc compiles it from assets/ts/.
+      # This must run BEFORE Jekyll, which only copies whatever is already
+      # there. Skipping it ships a site with no JavaScript -- html-proofer's
+      # Scripts check and bin/smoke-test both catch that, but late.
+      - name: Compile TypeScript
+        run: npm run build:js
+
       - name: Build
         env:
           JEKYLL_ENV: production

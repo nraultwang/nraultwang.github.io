@@ -1,4 +1,4 @@
-/* search.js — ⌘K fuzzy search over search.json, powered by Fuse.js.
+/* search.ts — ⌘K fuzzy search over search.json, powered by Fuse.js.
  *
  * Extracted from a ~140-line inline block in _layouts/default.html, which ESLint
  * could not see. Two things are fixed in the move:
@@ -14,18 +14,32 @@
 (function () {
     'use strict';
 
-    const modal = document.getElementById('search-modal');
-    const input = document.getElementById('search-input');
-    const trigger = document.getElementById('search-trigger');
-    const results = document.getElementById('results-container');
-    if (!modal || !input || !trigger || !results) {
+    /** One entry in search.json, emitted by the Liquid loop in that file. */
+    interface Entry {
+        title: string;
+        url: string;
+        content: string;
+    }
+
+    const modalEl = document.getElementById('search-modal');
+    const inputEl = document.querySelector<HTMLInputElement>('#search-input');
+    const triggerEl = document.getElementById('search-trigger');
+    const resultsEl = document.getElementById('results-container');
+    if (!modalEl || !inputEl || !triggerEl || !resultsEl) {
         return;
     }
 
+    /* Re-bound after the guard. TypeScript's narrowing does not reach into a
+       hoisted function declaration, and every handler below is one. */
+    const modal = modalEl;
+    const input = inputEl;
+    const trigger = triggerEl;
+    const results = resultsEl;
+
     const baseurl = document.body.dataset.baseurl || '';
     let isOpen = false;
-    let fuse = null;
-    let loading = null;
+    let fuse: FuseJs.Instance<Entry> | null = null;
+    let loading: Promise<void> | null = null;
     let active = -1;
 
     if (!/Mac|iP(hone|ad|od)/.test(navigator.userAgent)) {
@@ -40,7 +54,7 @@
             return loading;
         }
         loading = fetch(baseurl + '/search.json')
-            .then(function (r) { return r.json(); })
+            .then(function (r) { return r.json() as Promise<Entry[]>; })
             .then(function (data) {
                 fuse = new Fuse(data, {
                     keys: [
@@ -77,7 +91,7 @@
 
     /* ── Result rendering ─────────────────────────────────────────────── */
 
-    function snippetFor(match) {
+    function snippetFor(match: FuseJs.Match | undefined) {
         if (!match || !match.indices || !match.indices.length || !match.value) {
             return '';
         }
@@ -104,13 +118,13 @@
     /* search.json holds rendered text, so entities can survive into it. Decode
        via textContent rather than innerHTML: assigning untrusted text to
        innerHTML to "decode" it is how you get script injection. */
-    function decode(text) {
+    function decode(text: string) {
         const el = document.createElement('textarea');
         el.innerHTML = text;
         return el.value;
     }
 
-    function highlight(index) {
+    function highlight(index: number) {
         const items = Array.from(results.querySelectorAll('a'));
         items.forEach(function (a, i) {
             a.classList.toggle('is-active', i === index);
@@ -120,7 +134,7 @@
         }
     }
 
-    function render(query) {
+    function render(query: string) {
         results.innerHTML = '';
         active = -1;
         if (!fuse || query.length < 2) {

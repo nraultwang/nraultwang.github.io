@@ -1,4 +1,4 @@
-/* theme.js — dark mode toggle.
+/* theme.ts — dark mode toggle.
  *
  * The pre-paint initialisation stays inline in <head> in _layouts/default.html:
  * it has to run before first paint to avoid a flash of the light theme, which a

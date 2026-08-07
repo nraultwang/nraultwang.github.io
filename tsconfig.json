@@ -1,0 +1,51 @@
+{
+  // Sources live in assets/ts/ and are compiled to assets/js/, which is
+  // gitignored build output. Jekyll copies assets/js/ into _site verbatim, as
+  // it always did — it has no idea TypeScript is involved.
+  //
+  // tsc both checks and emits here. There is deliberately no bundler: every
+  // file is a standalone IIFE loaded with <script defer>, nothing imports
+  // anything, so there is nothing to bundle. Note that esbuild/swc would NOT
+  // be a drop-in replacement — they strip types without checking them.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+
+    // A TypeScript file is a MODULE only if it has a top-level import/export;
+    // otherwise it is a global script, whatever "module" says. Every file here
+    // is an IIFE with neither, so all of them emit as plain scripts that run
+    // from <script defer> with no loader — which is the requirement. "module"
+    // only decides what module syntax WOULD compile to, and ESNext is the
+    // setting that leaves it alone. ("none" did this more explicitly but is
+    // deprecated in TypeScript 6 and removed in 7.)
+    //
+    // Two consequences, both guarded:
+    //   - Adding a top-level import/export to one of these files silently turns
+    //     it into an ES module, and a plain <script defer> cannot load one.
+    //     eslint.config.js bans that syntax outright.
+    //   - Global scripts share one scope in the checker's view, so two files
+    //     declaring the same top-level name collide. Everything lives inside an
+    //     IIFE today, which is what keeps that from happening.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    "rootDir": "assets/ts",
+    "outDir": "assets/js",
+
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // inlineSources puts the .ts text inside the .map, so debugging works in
+    // the browser without publishing assets/ts/ (which _config.yml excludes).
+    "sourceMap": true,
+    "inlineSources": true,
+
+    // The comments explain decisions that are not obvious from the code, and
+    // this site serves its JavaScript unminified — they belong in the output.
+    "removeComments": false,
+    "newLine": "lf"
+  },
+  "include": ["assets/ts/**/*.ts", "types/**/*.d.ts"]
+}

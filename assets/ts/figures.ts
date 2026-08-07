@@ -1,4 +1,4 @@
-/* figures.js — code-copy buttons and any future figure utilities */
+/* figures.ts — code-copy buttons and any future figure utilities */
 
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -6,14 +6,14 @@ document.addEventListener('DOMContentLoaded', function () {
        Injects a "Copy" button into every <pre> block.
        The button fades in on hover (CSS handles opacity). */
     document.querySelectorAll('pre').forEach(function (pre) {
-        var btn = document.createElement('button');
+        const btn = document.createElement('button');
         btn.className = 'code-copy-btn';
         btn.textContent = 'Copy';
         btn.setAttribute('aria-label', 'Copy code');
 
         btn.addEventListener('click', function () {
-            var code = pre.querySelector('code');
-            var text = code ? code.textContent : pre.textContent;
+            const code = pre.querySelector('code');
+            const text = code ? code.textContent : pre.textContent;
             navigator.clipboard.writeText(text).then(function () {
                 btn.textContent = 'Copied!';
                 btn.classList.add('copied');
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 2000);
             }).catch(function () {
                 /* Fallback for browsers without clipboard API */
-                var ta = document.createElement('textarea');
+                const ta = document.createElement('textarea');
                 ta.value = text;
                 ta.style.position = 'fixed';
                 ta.style.opacity = '0';

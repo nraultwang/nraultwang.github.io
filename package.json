@@ -2,13 +2,16 @@
   "name": "nraultwang-github-io",
   "private": true,
   "type": "module",
-  "description": "Personal academic website — Nicolas Rault-Wang",
+  "description": "Personal academic website \u2014 Nicolas Rault-Wang",
   "scripts": {
-    "serve": "bundle exec jekyll serve --livereload --future",
-    "build": "bundle exec jekyll build --strict_front_matter --trace",
-    "lint:js": "eslint assets/js/",
+    "serve": "npm run build:js && concurrently -k -n ts,jekyll -c cyan,magenta \"npm:watch:js\" \"bundle exec jekyll serve --livereload --future\"",
+    "build:js": "tsc",
+    "watch:js": "tsc --watch --preserveWatchOutput",
+    "build": "npm run build:js && bundle exec jekyll build --strict_front_matter --trace",
+    "lint:js": "eslint assets/ts/",
     "lint:css": "stylelint \"assets/css/**/*.css\"",
-    "lint": "npm run lint:js && npm run lint:css",
+    "lint:types": "tsc --noEmit",
+    "lint": "npm run lint:js && npm run lint:css && npm run lint:types",
     "test:html": "bundle exec htmlproofer ./_site --disable-external --checks Links,Images,Scripts --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\"",
     "test:links": "bundle exec htmlproofer ./_site --checks Links --ignore-files \"/_site\\/(proj[0-9a-z]*_web|final_proj_web)\\//\" --ignore-status-codes 403,429,999 --ignore-urls \"/linkedin\\.com/,/drive\\.google\\.com/,/docs\\.google\\.com/\"",
     "test:smoke": "bin/smoke-test",
@@ -17,8 +20,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "concurrently": "^10.0.4",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
-    "stylelint": "^16.0.0"
+    "stylelint": "^16.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.66.0"
   }
 }

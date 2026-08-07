@@ -6,7 +6,12 @@ _site/
 vendor/
 final_proj_web_old/
 
-# Node (ESLint tooling)
+# TypeScript build output. assets/ts/ is the source; `npm run build:js`
+# (tsc) emits assets/js/, which Jekyll then copies into _site verbatim.
+assets/js/
+*.tsbuildinfo
+
+# Node (ESLint, stylelint, TypeScript tooling)
 node_modules/
 
 # Archives

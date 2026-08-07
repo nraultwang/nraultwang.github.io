@@ -7,7 +7,13 @@
 (function () {
     'use strict';
 
-    function start(host, params) {
+    /** Shape of the JSON in `data-params`, set from `widget.html`. */
+    interface Params {
+        speed?: number;
+        cycles?: number;
+    }
+
+    function start(host: HTMLElement, params: Params) {
         const speed = params.speed || 0.04;
         const cycles = params.cycles || 4;
 
@@ -19,7 +25,15 @@
         canvas.style.background = 'var(--bg-secondary)';
         host.appendChild(canvas);
 
-        const ctx = canvas.getContext('2d');
+        const context = canvas.getContext('2d');
+        if (!context) {
+            /* No 2D context — a very old browser, or canvas disabled. Leave the
+               empty element in place rather than throwing once per frame. */
+            return;
+        }
+        /* Re-bound after the guard: TypeScript's narrowing does not reach into
+           a hoisted function declaration, and resize()/draw() are both. */
+        const ctx = context;
         let t = 0;
 
         /* Match the backing store to the CSS size so the line stays crisp on
@@ -56,11 +70,13 @@
         draw();
     }
 
-    document.querySelectorAll('[data-widget="wave-canvas"]').forEach(function (host) {
-        let params = {};
+    document.querySelectorAll<HTMLElement>('[data-widget="wave-canvas"]').forEach(function (host) {
+        let params: Params = {};
         if (host.dataset.params) {
             try {
-                params = JSON.parse(host.dataset.params);
+                /* JSON.parse returns any; this is the trust boundary, and the
+                   catch below covers anything malformed. */
+                params = JSON.parse(host.dataset.params) as Params;
             } catch (_e) {
                 params = {};
             }

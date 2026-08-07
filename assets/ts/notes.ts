@@ -1,4 +1,4 @@
-/* notes.js — places numbered notes, and previews them on hover.
+/* notes.ts — places numbered notes, and previews them on hover.
  *
  * Two modes, chosen by the viewport rather than by the reader:
  *   margin  the note floats into the right gutter, Tufte-style
@@ -22,13 +22,23 @@
 (function () {
     'use strict';
 
+    /** Where a note can live. Chosen by the viewport, never by the reader. */
+    type Mode = 'margin' | 'end';
+
+    /** A note lifted out of the page into the shared popup, plus the exact
+        position to put it back. */
+    interface Borrowed {
+        note: HTMLElement;
+        slot: { parent: ParentNode | null; next: ChildNode | null };
+    }
+
     const root = document.documentElement;
     const post = document.querySelector('.post-content') || document.getElementById('main-content');
     if (!post) {
         return;
     }
 
-    const notes = Array.from(post.querySelectorAll('.note'));
+    const notes = Array.from(post.querySelectorAll<HTMLElement>('.note'));
     if (notes.length === 0) {
         return;
     }
@@ -41,7 +51,7 @@
     /* Marker = the superscript number that sits before the note. Resolved by id
        rather than by walking up from the note, because in end mode the note has
        been moved out of its .note-wrap and .closest() would find nothing. */
-    function markerFor(note) {
+    function markerFor(note: HTMLElement) {
         return document.getElementById(note.id.replace('note-', 'noteref-'));
     }
 
@@ -154,7 +164,9 @@
 
     function toMargin() {
         home.forEach(function (slot) {
-            slot.parent.insertBefore(slot.node, slot.next);
+            /* A note in the document always has a parent; ?. is for the checker
+               and is a no-op at runtime. */
+            slot.parent?.insertBefore(slot.node, slot.next);
         });
         list.innerHTML = '';
         aside.hidden = true;
@@ -171,12 +183,14 @@
     popup.hidden = true;
     document.body.appendChild(popup);
 
-    let popupOwner = null;
-    let hideTimer = null;
+    let popupOwner: Borrowed | null = null;
+    /* undefined rather than null: clearTimeout accepts undefined, so the reset
+       needs no branch. */
+    let hideTimer: number | undefined;
 
     function cancelHide() {
         window.clearTimeout(hideTimer);
-        hideTimer = null;
+        hideTimer = undefined;
     }
 
     function scheduleHide() {
@@ -190,12 +204,12 @@
             return;
         }
         /* Put the note back where it was before it was borrowed. */
-        popupOwner.slot.parent.insertBefore(popupOwner.note, popupOwner.slot.next);
+        popupOwner.slot.parent?.insertBefore(popupOwner.note, popupOwner.slot.next);
         popupOwner = null;
         popup.hidden = true;
     }
 
-    function showPopup(marker, note) {
+    function showPopup(marker: HTMLElement, note: HTMLElement) {
         hidePopup();
         popupOwner = {
             note: note,
@@ -232,15 +246,15 @@
     /* Keep this breakpoint in step with bp-note-float in assets/css/style.css. */
     const hasGutter = window.matchMedia('(min-width: 1361px)');
 
-    let current = null;
+    let current: Mode | null = null;
 
     /* Margin wherever there is a gutter to float into, end wherever there
        is not. Nothing else feeds into it. */
-    function effective() {
+    function effective(): Mode {
         return hasGutter.matches ? 'margin' : 'end';
     }
 
-    function render(mode) {
+    function render(mode: Mode) {
         if (mode === current) {
             return;
         }

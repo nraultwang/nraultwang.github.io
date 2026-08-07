@@ -61,8 +61,8 @@ def matched_filter(signal, template):
 ```
 
 ```bash
-bundle exec jekyll serve   # local dev at http://localhost:4000
-npm run lint               # ESLint check on assets/js/
+npm run serve              # local dev at http://localhost:4000
+npm run lint               # ESLint + stylelint + tsc over assets/ts/
 ```
 
 ---
@@ -193,8 +193,8 @@ html_str = fig.to_html(full_html=False, include_plotlyjs='cdn')
 ```
 
 **Option B — a widget.** Set `plotly: true` in the front matter, put the chart code
-in `assets/js/widgets/<name>.js`, and mount it with one line. The code is then
-covered by `npm run lint`, which inline `<script>` blocks in Markdown never are:
+in `assets/ts/widgets/<name>.ts`, and mount it with one line. The code is then
+type-checked and linted, which inline `<script>` blocks in Markdown never are:
 
 ```liquid
 {% raw %}{% include widget.html name="damped-sinusoid" height="460px" %}{% endraw %}
@@ -251,7 +251,7 @@ untouched — but prefer a widget so the code stays linted:
 
 {% include widget.html name="wave-canvas" height="100px" %}
 
-*An animated sine wave on a `<canvas>`, vanilla JS, from `assets/js/widgets/wave-canvas.js`.*
+*An animated sine wave on a `<canvas>`, no framework, from `assets/ts/widgets/wave-canvas.ts`.*
 
 ---
 

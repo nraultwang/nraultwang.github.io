@@ -8,14 +8,19 @@
 (function () {
     'use strict';
 
-    function build(el, params) {
+    /** Shape of the JSON in `data-params`, set from `widget.html`. */
+    interface Params {
+        decay?: number;
+    }
+
+    function build(el: HTMLElement, params: Params) {
         const decay = params.decay || 0.3;
-        const x = [];
+        const x: number[] = [];
         for (let i = 0; i <= 200; i++) {
             x.push(i * 0.05);
         }
 
-        function amplitude(freq) {
+        function amplitude(freq: number) {
             return x.map(function (t) {
                 return Math.sin(2 * Math.PI * freq * t) * Math.exp(-decay * t);
             });
@@ -54,11 +59,13 @@
     }
 
     function mount() {
-        document.querySelectorAll('[data-widget="damped-sinusoid"]').forEach(function (el) {
-            let params = {};
+        document.querySelectorAll<HTMLElement>('[data-widget="damped-sinusoid"]').forEach(function (el) {
+            let params: Params = {};
             if (el.dataset.params) {
                 try {
-                    params = JSON.parse(el.dataset.params);
+                    /* JSON.parse returns any; this is the trust boundary, and
+                       the catch below covers anything malformed. */
+                    params = JSON.parse(el.dataset.params) as Params;
                 } catch (_e) {
                     params = {};
                 }

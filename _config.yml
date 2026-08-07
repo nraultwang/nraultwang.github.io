@@ -93,6 +93,12 @@ exclude:
   - eslint.config.js
   - .stylelintrc.json
   - node_modules/
+  # TypeScript sources and config. Only the compiled assets/js/ is published;
+  # source maps carry the .ts text inline (tsconfig `inlineSources`), so
+  # debugging works without serving these.
+  - assets/ts/
+  - types/
+  - tsconfig.json
   - Gemfile
   - Gemfile.lock
   - README.md

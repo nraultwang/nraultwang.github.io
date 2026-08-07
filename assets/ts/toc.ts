@@ -1,4 +1,4 @@
-/* toc.js — scroll-spy for the sidebar table of contents.
+/* toc.ts — scroll-spy for the sidebar table of contents.
  *
  * The ToC itself is generated at build time by jekyll-toc and rendered inside the
  * active nav item by _includes/nav.html. This file only tracks which section is
@@ -14,7 +14,7 @@
 (function () {
     'use strict';
 
-    const links = Array.from(document.querySelectorAll('.nav-toc a[href^="#"]'));
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.nav-toc a[href^="#"]'));
     if (links.length === 0) {
         return;
     }

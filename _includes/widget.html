@@ -1,18 +1,19 @@
 {%- comment -%}
-  Mount an interactive widget whose code lives in assets/js/widgets/.
+  Mount an interactive widget whose code lives in assets/ts/widgets/ and is
+  compiled to assets/js/widgets/ by tsc.
 
   Usage:
     {% include widget.html name="damped-sinusoid" height="420px" %}
     {% include widget.html name="wave-canvas" height="100px" params='{"speed":0.04}' %}
 
   Params:
-    name   — file basename in assets/js/widgets/ (required), also the mount hook
+    name   — file basename in assets/ts/widgets/ (required), also the mount hook
     height — CSS min-height for the mount point (default 420px)
     params — JSON string handed to the widget as data-params (optional)
     wide   — true to break out of the text column
 
   Why not just write <script> in the Markdown? Inline scripts in posts cannot be
-  linted — ESLint only sees assets/js/. Moving widget code into a real .js file
+  checked — neither tsc nor ESLint sees inline script. Moving widget code into a real .ts file
   puts it under `npm run lint` and keeps posts readable.
 
   A widget self-mounts by querying its own hook, so the same widget can appear
